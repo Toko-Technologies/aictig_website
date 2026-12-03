@@ -11,6 +11,7 @@ const { createProxyMiddleware } = require('http-proxy-middleware');
 const path = require('path');
 const fs = require('fs');
 const { createBackend, injectSiteData } = require('./server/backend.cjs');
+const { createShareMeta, applyShareMeta } = require('./server/share-meta.cjs');
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -76,6 +77,11 @@ try {
     error: 'The dashboard is not available right now: the server could not open its data folder. Please contact the website administrator.',
   }));
 }
+// Older articles still live in WordPress; ask for them through the proxy above.
+const shareMeta = backend && createShareMeta({
+  library: backend.library,
+  wpGraphqlUrl: `http://127.0.0.1:${PORT}/wp-graphql`,
+});
 app.use('/api', (req, res) => res.status(404).json({ error: 'Not found.' }));
 
 // --- Static files from Vite build ---
@@ -106,7 +112,7 @@ function readIndexHtml() {
   return indexCache.html;
 }
 
-app.get('*', (req, res) => {
+app.get('*', async (req, res) => {
   // Don't serve index.html for missing static assets
   if (/\.\w+$/.test(req.path)) {
     return res.status(404).end();
@@ -116,7 +122,15 @@ app.get('*', (req, res) => {
     res.setHeader('X-Frame-Options', 'DENY');
   }
   res.setHeader('Cache-Control', 'no-cache');
-  const html = readIndexHtml();
+  let html = readIndexHtml();
+  // Link previews (WhatsApp, LinkedIn, ...) for a news article or publication
+  // show its own title, summary and cover image.
+  try {
+    const meta = shareMeta && await shareMeta.metaFor(req.path);
+    if (meta) html = applyShareMeta(html, meta);
+  } catch (err) {
+    console.error('[share-meta]', err);
+  }
   return res.type('html').send(backend ? injectSiteData(html, backend.siteData()) : html);
 });
 

@@ -289,7 +289,7 @@ function createBackend(options = {}) {
     return res.status(500).json({ error: 'Something went wrong on the server. Please try again.' });
   });
 
-  return { router, db, config, siteData, translator };
+  return { router, db, config, siteData, translator, library };
 }
 
 /**
