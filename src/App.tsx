@@ -130,9 +130,11 @@ function NotFound() {
 
 export default function App() {
   return (
-    // v7_startTransition: when a link is clicked, the current page stays on
-    // screen until the next one is ready, instead of flashing a spinner.
-    <BrowserRouter future={{ v7_startTransition: true }}>
+    // React Router 7 wraps navigation in startTransition (the v6 opt-in flag
+    // v7_startTransition is now the default): when a link is clicked, the
+    // current page stays on screen until the next one is ready, instead of
+    // flashing a spinner.
+    <BrowserRouter>
       <UiProvider>
         <ScrollToTop />
         <AppRoutes />
