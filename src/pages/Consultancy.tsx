@@ -138,7 +138,7 @@ export default function Consultancy() {
         {/* Hero section */}
         <section className="bg-gradient-to-br from-secondary-600 to-primary-600 text-white py-20">
           <div className="container-custom">
-            <h1 className="text-4xl md:text-5xl font-bold mb-6">
+            <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold mb-6">
               {t('consultancy.hero.title')}
             </h1>
             <p className="text-xl text-neutral-50 max-w-3xl leading-relaxed">
@@ -151,7 +151,7 @@ export default function Consultancy() {
         <section className="py-16">
           <div className="container-custom">
             <div className="text-center mb-12">
-              <h2 className="text-3xl font-bold text-neutral-900 mb-4">
+              <h2 className="text-2xl md:text-3xl font-bold text-neutral-900 mb-4">
                 {t('consultancy.overview.title')}
               </h2>
               <p className="text-lg text-neutral-600 max-w-3xl mx-auto">
@@ -207,7 +207,7 @@ export default function Consultancy() {
         {/* Why Choose Us */}
         <section className="py-16 bg-white">
           <div className="container-custom">
-            <h2 className="text-3xl font-bold text-neutral-900 mb-8 text-center">
+            <h2 className="text-2xl md:text-3xl font-bold text-neutral-900 mb-8 text-center">
               {t('consultancy.whyChoose.title')}
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
@@ -251,7 +251,7 @@ export default function Consultancy() {
         {/* CTA Section */}
         <section className="py-16 bg-gradient-to-br from-primary-600 to-secondary-600 text-white">
           <div className="container-custom text-center">
-            <h2 className="text-3xl font-bold mb-4">
+            <h2 className="text-2xl md:text-3xl font-bold mb-4">
               {t('consultancy.cta.title')}
             </h2>
             <p className="text-lg text-neutral-50 max-w-2xl mx-auto mb-8">

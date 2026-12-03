@@ -47,7 +47,7 @@ export default function News() {
         <div className="container-custom">
           {/* Header */}
           <div className="mb-8">
-            <h1 className="text-4xl font-bold text-neutral-900 mb-4">
+            <h1 className="text-3xl md:text-4xl font-bold text-neutral-900 mb-4">
               {t('news:title')}
             </h1>
             <p className="text-lg text-neutral-600 max-w-3xl">
@@ -94,7 +94,7 @@ export default function News() {
                         <ClockIcon className="w-4 h-4" />
                         <span>{dayjs(paginatedArticles[0].date).fromNow()}</span>
                       </div>
-                      <h2 className="text-3xl font-bold text-neutral-900 mb-4">
+                      <h2 className="text-2xl md:text-3xl font-bold text-neutral-900 mb-4">
                         {paginatedArticles[0].title}
                       </h2>
                       <p className="text-neutral-700 mb-4 line-clamp-3">

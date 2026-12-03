@@ -237,7 +237,7 @@ export default function Repository() {
       <main className="bg-neutral-50 min-h-screen py-16">
         <div className="container-custom">
           <div className="mb-8">
-            <h1 className="text-4xl font-bold text-neutral-900 mb-4">{t('repo:title')}</h1>
+            <h1 className="text-3xl md:text-4xl font-bold text-neutral-900 mb-4">{t('repo:title')}</h1>
             <p className="text-lg text-neutral-600 max-w-3xl">{t('repo:subtitle')}</p>
           </div>
 

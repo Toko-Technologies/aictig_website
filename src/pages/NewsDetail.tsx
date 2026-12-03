@@ -68,7 +68,7 @@ export default function NewsDetail() {
   if (loading) {
     return (
       <main className="bg-neutral-50 min-h-screen py-16">
-        <div className="container-custom max-w-4xl">
+        <div className="container-custom max-w-5xl">
           <TextSkeleton lines={15} />
         </div>
       </main>
@@ -100,8 +100,8 @@ export default function NewsDetail() {
         description={article.excerpt}
         image={article.image}
       />
-      <main className="bg-neutral-50 min-h-screen py-16">
-        <div className="container-custom max-w-4xl">
+      <main className="bg-neutral-50 min-h-screen py-8 md:py-12">
+        <div className="container-custom max-w-5xl">
           <Breadcrumbs />
 
           {/* Back button */}
@@ -116,23 +116,23 @@ export default function NewsDetail() {
           <article className="bg-white rounded-lg shadow-md overflow-hidden">
             {/* Featured image */}
             {article.image && (
-              <div className="aspect-[21/9] overflow-hidden bg-neutral-200">
+              <div className="aspect-[16/9] lg:aspect-[2/1] overflow-hidden bg-neutral-200">
                 <img
                   src={article.image}
                   alt={`Featured image for ${article.title}`}
                   loading="eager"
                   decoding="async"
                   width="1200"
-                  height="514"
+                  height="600"
                   className="w-full h-full object-cover"
                 />
               </div>
             )}
 
             {/* Content */}
-            <div className="p-8 md:p-12">
+            <div className="p-5 sm:p-8 lg:p-12">
               {/* Meta */}
-              <div className="flex flex-wrap items-center gap-4 text-sm text-neutral-600 mb-6">
+              <div className="flex flex-wrap items-center gap-4 text-sm text-neutral-600 mb-4 md:mb-6">
                 <div className="flex items-center gap-2">
                   <CalendarIcon className="w-4 h-4" />
                   <time dateTime={article.date}>
@@ -149,12 +149,12 @@ export default function NewsDetail() {
               </div>
 
               {/* Title */}
-              <h1 className="text-4xl font-bold text-neutral-900 mb-6">
+              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold leading-tight text-neutral-900 mb-4 md:mb-6">
                 {article.title}
               </h1>
 
               {/* Tags */}
-              <div className="flex flex-wrap gap-2 mb-8">
+              <div className="flex flex-wrap gap-2 mb-6 md:mb-8">
                 {article.tags.map((tag) => (
                   <Tag key={tag} variant="primary">
                     {tag}
@@ -163,7 +163,7 @@ export default function NewsDetail() {
               </div>
 
               {/* Excerpt */}
-              <p className="text-xl text-neutral-700 leading-relaxed mb-8 font-medium">
+              <p className="text-lg md:text-xl text-neutral-700 leading-relaxed mb-6 md:mb-8 font-medium">
                 {article.excerpt}
               </p>
 
@@ -178,7 +178,7 @@ export default function NewsDetail() {
           {/* Related articles */}
           {relatedArticles.length > 0 && (
             <section className="mt-12">
-              <h2 className="text-2xl font-bold text-neutral-900 mb-6">
+              <h2 className="text-xl md:text-2xl font-bold text-neutral-900 mb-6">
                 {t('news:relatedArticles')}
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">

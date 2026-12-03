@@ -112,7 +112,7 @@ export default function Home() {
         <section className="bg-gradient-to-br from-secondary-500 to-secondary-800 text-white py-20">
           <div className="container-custom">
             <div className="max-w-4xl">
-              <h1 className="text-4xl md:text-5xl font-bold mb-6 md:whitespace-pre-line">
+              <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold mb-6 md:whitespace-pre-line">
                 {t('hero.title')}
               </h1>
               <p className="text-xl text-primary-100 mb-8">
@@ -133,7 +133,7 @@ export default function Home() {
         {/* Features Section */}
         <section className="py-16 bg-neutral-50">
           <div className="container-custom">
-            <h2 className="text-3xl font-bold text-center mb-12">{t('features.title')}</h2>
+            <h2 className="text-2xl md:text-3xl font-bold text-center mb-12">{t('features.title')}</h2>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
               <div className="bg-white p-8 rounded-lg shadow-sm text-center">
                 <div className="w-16 h-16 bg-primary-100 rounded-full flex items-center justify-center mx-auto mb-4">
@@ -172,7 +172,7 @@ export default function Home() {
         <section className="py-16">
           <div className="container-custom">
             <div className="flex items-center justify-between mb-8">
-              <h2 className="text-3xl font-bold">{t('latestPublications.title')}</h2>
+              <h2 className="text-2xl md:text-3xl font-bold">{t('latestPublications.title')}</h2>
               <Link to="/publications" className="text-primary-600 hover:text-primary-700 font-medium">
                 {t('latestPublications.viewAll')} →
               </Link>
@@ -195,7 +195,7 @@ export default function Home() {
         <section className="py-16 bg-neutral-50">
           <div className="container-custom">
             <div className="flex items-center justify-between mb-8">
-              <h2 className="text-3xl font-bold">{t('recentPolicies.title')}</h2>
+              <h2 className="text-2xl md:text-3xl font-bold">{t('recentPolicies.title')}</h2>
               <Link to="/repository" className="text-primary-600 hover:text-primary-700 font-medium">
                 {t('recentPolicies.viewAll')} →
               </Link>
@@ -218,7 +218,7 @@ export default function Home() {
         <section className="py-16">
           <div className="container-custom">
             <div className="flex items-center justify-between mb-8">
-              <h2 className="text-3xl font-bold">{t('home:latestNews.title')}</h2>
+              <h2 className="text-2xl md:text-3xl font-bold">{t('home:latestNews.title')}</h2>
               <Link to="/news" className="text-primary-600 hover:text-primary-700 font-medium">
                 {t('home:latestNews.viewAll')} →
               </Link>
@@ -274,19 +274,19 @@ export default function Home() {
           <div className="container-custom">
             <div className="grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
               <div>
-                <div className="text-4xl font-bold mb-2">20+</div>
+                <div className="text-3xl md:text-4xl font-bold mb-2">20+</div>
                 <div className="text-primary-100">{t('stats.countries')}</div>
               </div>
               <div>
-                <div className="text-4xl font-bold mb-2">{totalPolicies || '—'}</div>
+                <div className="text-3xl md:text-4xl font-bold mb-2">{totalPolicies || '—'}</div>
                 <div className="text-primary-100">{t('stats.policies')}</div>
               </div>
               <div>
-                <div className="text-4xl font-bold mb-2">7</div>
+                <div className="text-3xl md:text-4xl font-bold mb-2">7</div>
                 <div className="text-primary-100">{t('stats.languages')}</div>
               </div>
               <div>
-                <div className="text-4xl font-bold mb-2">{totalPublications || '—'}</div>
+                <div className="text-3xl md:text-4xl font-bold mb-2">{totalPublications || '—'}</div>
                 <div className="text-primary-100">{t('stats.publications')}</div>
               </div>
             </div>

@@ -56,7 +56,7 @@ export default function About() {
         {/* Hero section */}
         <section className="bg-gradient-to-br from-primary-600 to-secondary-600 text-white py-20">
           <div className="container-custom">
-            <h1 className="text-4xl md:text-5xl font-bold mb-6">
+            <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold mb-6">
               {t('about:hero.title')}
             </h1>
             <p className="text-xl text-neutral-50 max-w-3xl leading-relaxed">
@@ -140,7 +140,7 @@ export default function About() {
         {/* Team section */}
         <section id="team" className="py-16 bg-neutral-100 scroll-mt-24">
           <div className="container-custom">
-            <h2 className="text-3xl font-bold text-neutral-900 mb-4 text-center">
+            <h2 className="text-2xl md:text-3xl font-bold text-neutral-900 mb-4 text-center">
               {t('about:team.title')}
             </h2>
             <p className="text-lg text-neutral-700 leading-relaxed max-w-3xl mx-auto text-center mb-12">

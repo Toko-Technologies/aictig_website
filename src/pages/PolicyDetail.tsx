@@ -104,7 +104,7 @@ export default function PolicyDetail() {
                       <p className="text-xs text-neutral-500">{policy.region}</p>
                     </div>
                   </div>
-                  <h1 className="text-3xl font-bold text-neutral-900 mb-4">
+                  <h1 className="text-2xl md:text-3xl font-bold text-neutral-900 mb-4">
                     {policy.title}
                   </h1>
                   <div className="flex flex-wrap gap-2 mb-4">

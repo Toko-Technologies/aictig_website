@@ -90,7 +90,7 @@ export default function Publications() {
         <div className="container-custom">
           {/* Header */}
           <div className="mb-8">
-            <h1 className="text-4xl font-bold text-neutral-900 mb-4">
+            <h1 className="text-3xl md:text-4xl font-bold text-neutral-900 mb-4">
               {t('pubs:title')}
             </h1>
             <p className="text-lg text-neutral-600 max-w-3xl">

@@ -215,7 +215,7 @@ export default function FocusAreas() {
         {/* Hero section */}
         <section className="bg-gradient-to-br from-primary-600 to-secondary-600 text-white py-20">
           <div className="container-custom">
-            <h1 className="text-4xl md:text-5xl font-bold mb-6">
+            <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold mb-6">
               {t('focusAreas.hero.title')}
             </h1>
             <p className="text-xl text-neutral-50 max-w-3xl leading-relaxed">
@@ -261,7 +261,7 @@ export default function FocusAreas() {
         {/* CTA Section */}
         <section className="py-16 bg-white">
           <div className="container-custom text-center">
-            <h2 className="text-3xl font-bold text-neutral-900 mb-4">
+            <h2 className="text-2xl md:text-3xl font-bold text-neutral-900 mb-4">
               {t('focusAreas.cta.title')}
             </h2>
             <p className="text-lg text-neutral-600 max-w-2xl mx-auto mb-8">

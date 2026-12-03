@@ -32,16 +32,16 @@
   /* Rich text from WordPress posts (news articles). The Tailwind typography
      plugin is not installed, so the basic elements are styled here. */
   .wp-content {
-    @apply text-lg text-neutral-700 leading-relaxed;
+    @apply text-base md:text-lg text-neutral-700 leading-relaxed;
   }
   .wp-content > * + * {
     @apply mt-5;
   }
   .wp-content h2 {
-    @apply text-2xl font-bold text-neutral-900 mt-10;
+    @apply text-xl md:text-2xl font-bold text-neutral-900 mt-8 md:mt-10;
   }
   .wp-content h3 {
-    @apply text-xl font-semibold text-neutral-900 mt-8;
+    @apply text-lg md:text-xl font-semibold text-neutral-900 mt-6 md:mt-8;
   }
   .wp-content a {
     @apply text-primary-600 underline decoration-primary-200 underline-offset-2 hover:text-primary-700 hover:decoration-primary-600;

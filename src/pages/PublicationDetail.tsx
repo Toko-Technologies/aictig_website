@@ -134,7 +134,7 @@ export default function PublicationDetail() {
               </div>
 
               {/* Title */}
-              <h1 className="text-4xl font-bold text-neutral-900 mb-6">
+              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold leading-tight text-neutral-900 mb-4 md:mb-6">
                 {publication.title}
               </h1>
 

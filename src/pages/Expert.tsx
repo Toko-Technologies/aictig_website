@@ -110,7 +110,7 @@ export default function Expert() {
     return (
       <div className="min-h-screen flex items-center justify-center bg-neutral-50">
         <div className="text-center">
-          <h1 className="text-3xl font-bold text-neutral-900 mb-4">{t('experts.notFound')}</h1>
+          <h1 className="text-2xl md:text-3xl font-bold text-neutral-900 mb-4">{t('experts.notFound')}</h1>
           <Link to="/about#team" className="text-primary-600 hover:text-primary-700 font-medium">
             {t('experts.backToTeam')}
           </Link>
@@ -152,7 +152,7 @@ export default function Expert() {
               </div>
 
               <div className="md:col-span-2 text-center md:text-left">
-                <h1 className="text-4xl md:text-5xl font-bold text-neutral-900 mb-2">{expert.name}</h1>
+                <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold text-neutral-900 mb-2">{expert.name}</h1>
                 <p className="text-xl md:text-2xl text-primary-600 font-semibold mb-6">{expert.role}</p>
                 <p className="text-lg text-neutral-700 leading-relaxed mb-8 max-w-2xl md:mx-0 mx-auto">
                   {expert.summary}
@@ -189,7 +189,7 @@ export default function Expert() {
         {/* Biography */}
         <section className="py-12 md:py-16 bg-white">
           <div className="container-custom max-w-4xl">
-            <h2 className="text-3xl font-bold text-neutral-900 mb-6">{t('experts.biography')}</h2>
+            <h2 className="text-2xl md:text-3xl font-bold text-neutral-900 mb-6">{t('experts.biography')}</h2>
             <div className="space-y-5">
               {expert.bio.map((paragraph, index) => (
                 <p key={index} className="text-lg text-neutral-700 leading-relaxed">
@@ -245,7 +245,7 @@ export default function Expert() {
         {others.length > 0 && (
           <section className="py-12 md:py-16 bg-white">
             <div className="container-custom">
-              <h2 className="text-3xl font-bold text-neutral-900 mb-8">{t('experts.otherExperts')}</h2>
+              <h2 className="text-2xl md:text-3xl font-bold text-neutral-900 mb-8">{t('experts.otherExperts')}</h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
                 {others.map((member) => (
                   <ExpertCard key={member.slug} expert={member} />

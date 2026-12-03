@@ -152,7 +152,7 @@ export default function Contact() {
         {/* Banner */}
         <section className="bg-gradient-to-br from-primary-600 to-secondary-600 text-white py-16 md:py-20">
           <div className="container-custom">
-            <h1 className="text-4xl md:text-5xl font-bold mb-4">{t('title')}</h1>
+            <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold mb-4">{t('title')}</h1>
             <p className="text-xl text-neutral-50 max-w-3xl leading-relaxed">{t('subtitle')}</p>
           </div>
         </section>
