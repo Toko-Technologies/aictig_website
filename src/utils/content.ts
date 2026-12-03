@@ -11,6 +11,7 @@
 import type { NewsArticle, Policy, Publication } from '../types';
 import places from '../../shared/places.json';
 import * as wordpress from './graphql';
+import { sanitizeRichHtml } from './sanitizeHtml';
 
 const LOCAL_PREFIX = 'local-';
 
@@ -130,7 +131,8 @@ function toNewsArticle(p: LocalPost): NewsArticle {
     slug: p.slug,
     date: p.date,
     excerpt: p.excerpt,
-    body: p.content,
+    // Shown with dangerouslySetInnerHTML: cleaned here as well as on the server.
+    body: sanitizeRichHtml(p.content),
     image: p.image,
     author: 'AICTiG',
     tags: p.tags,
@@ -146,7 +148,8 @@ function toPublication(p: LocalPost): Publication {
     year: Number(p.date.slice(0, 4)),
     type: p.type || 'Article',
     abstract: p.excerpt,
-    content: p.content,
+    // Shown with dangerouslySetInnerHTML: cleaned here as well as on the server.
+    content: sanitizeRichHtml(p.content),
     fileUrl: p.fileUrl,
     cover: p.image,
     tags: p.tags,

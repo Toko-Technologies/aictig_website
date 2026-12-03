@@ -8,6 +8,7 @@
  */
 const fs = require('fs');
 const path = require('path');
+const sanitizeHtmlLib = require('sanitize-html');
 const { logChange } = require('./db.cjs');
 const { HttpError } = require('./auth.cjs');
 
@@ -23,12 +24,45 @@ function slugify(text) {
     .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 90) || 'item';
 }
 
-/** Defence in depth: the dashboard editor already cleans HTML; strip anything executable. */
+/**
+ * The same allowlist as the dashboard editor (src/utils/sanitizeHtml.ts): only
+ * these tags, only href/src/alt, and only http(s), mailto and same-site links.
+ * The editor cleans in the browser, but the server must not rely on that: any
+ * signed-in session can send HTML straight to the API, and this HTML is shown
+ * to every visitor. A real parser is used, never pattern matching.
+ */
+const ALLOWED_TAGS = ['p', 'br', 'strong', 'em', 'u', 'a', 'h2', 'h3', 'h4', 'ul', 'ol', 'li', 'blockquote', 'img', 'figure', 'figcaption'];
+const SAFE_URL = /^(https?:\/\/|mailto:|\/(?!\/))/i;
+
 function sanitizeHtml(html) {
-  return String(html || '')
-    .replace(/<\s*(script|style|iframe|object|embed|form|input|button|textarea|select|meta|link)\b[\s\S]*?(<\s*\/\s*\1\s*>|\/?>)/gi, '')
-    .replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
-    .replace(/(href|src)\s*=\s*("|')\s*(javascript|data|vbscript):[^"']*\2/gi, '$1="#"');
+  return sanitizeHtmlLib(String(html || ''), {
+    allowedTags: ALLOWED_TAGS,
+    allowedAttributes: { a: ['href', 'target', 'rel'], img: ['src', 'alt'] },
+    allowedSchemes: ['http', 'https', 'mailto'],
+    allowedSchemesAppliedToAttributes: ['href', 'src'],
+    allowProtocolRelative: false,
+    // Removed together with everything inside them (other unknown tags are
+    // unwrapped and keep their text, as in the editor).
+    nonTextTags: ['script', 'style', 'textarea', 'option', 'noscript', 'iframe', 'object', 'embed', 'template', 'svg', 'math', 'title'],
+    transformTags: {
+      b: 'strong',
+      i: 'em',
+      h1: 'h2',
+      div: 'p',
+      a: (tagName, attribs) => {
+        const href = SAFE_URL.test(attribs.href || '') ? attribs.href : '';
+        const external = /^https?:\/\//i.test(href);
+        return {
+          tagName: 'a',
+          attribs: {
+            ...(href ? { href } : {}),
+            ...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {}),
+          },
+        };
+      },
+    },
+    exclusiveFilter: (frame) => frame.tag === 'img' && !SAFE_URL.test(frame.attribs.src || ''),
+  });
 }
 
 const str = (v) => (typeof v === 'string' ? v.trim() : '');
