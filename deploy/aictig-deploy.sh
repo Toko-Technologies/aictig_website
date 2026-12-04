@@ -197,6 +197,12 @@ OLD_SHA=$(git_b rev-parse --short HEAD) || fail "git rev-parse failed"
 # --------------------------------------------------------------------- fetch
 STAGE=fetch
 git_b fetch --quiet --prune origin "$BRANCH" || fail "git fetch failed"
+# Release tags too: the build names its version from them (git describe), and
+# fetching one branch does not bring tags along. Only v* tags; nothing is
+# pruned and a tag already here is never moved. A failure only leaves the
+# dashboard's version number stale, so it warns rather than stopping.
+git_b fetch --quiet --no-tags origin 'refs/tags/v*:refs/tags/v*' \
+  || echo "WARNING: could not fetch release tags; the dashboard will show an older version number"
 NEW_SHA=$(git_b rev-parse --short "origin/${BRANCH}") || fail "git rev-parse failed"
 
 if [ "$OLD_SHA" = "$NEW_SHA" ]; then
