@@ -81,12 +81,19 @@ export default function PageEditorPage() {
     setErrors({});
   }, [fieldsByKey]);
 
-  useEffect(() => {
-    if (!page) return;
-    let active = true;
+  // Another page or language: clear the old texts straight away.
+  const shownFor = `${pageId}|${lang}`;
+  const [loadedFor, setLoadedFor] = useState(shownFor);
+  if (shownFor !== loadedFor) {
+    setLoadedFor(shownFor);
     setValues(null);
     setLoadError(null);
     setQuery('');
+  }
+
+  useEffect(() => {
+    if (!page) return;
+    let active = true;
     api.get<{ values: Values }>(`/content/${lang}`)
       .then((res) => { if (active) resetFrom(res.values); })
       .catch((e) => { if (active) setLoadError(e.message); });

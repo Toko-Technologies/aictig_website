@@ -17,12 +17,16 @@ interface UiContextType {
 
 const UiContext = createContext<UiContextType | undefined>(undefined);
 
+// A counter, not the time: two toasts in the same millisecond would otherwise
+// share an id, and closing one would close both.
+let lastToastId = 0;
+
 export function UiProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   
   const addToast = (type: Toast['type'], message: string) => {
-    const id = `toast-${Date.now()}`;
+    const id = `toast-${++lastToastId}`;
     setToasts((prev) => [...prev, { id, type, message }]);
     
     // Auto-remove after 5 seconds

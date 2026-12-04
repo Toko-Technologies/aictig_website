@@ -75,10 +75,11 @@ export default function Publications() {
     return filteredPublications.slice(start, start + ITEMS_PER_PAGE);
   }, [filteredPublications, currentPage]);
 
-  // Reset page when filters change
-  useEffect(() => {
+  // Any change to the filters starts again from page 1.
+  const filterBy = (set: (value: string) => void, value: string) => {
+    set(value);
     setCurrentPage(1);
-  }, [searchQuery, typeFilter, yearFilter]);
+  };
 
   return (
     <>
@@ -112,7 +113,7 @@ export default function Publications() {
                     id="search"
                     type="search"
                     value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
+                    onChange={(e) => filterBy(setSearchQuery, e.target.value)}
                     placeholder={t('pubs:search.placeholder')}
                     className="w-full pl-10 pr-4 py-2 border border-neutral-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                   />
@@ -127,7 +128,7 @@ export default function Publications() {
                 <select
                   id="type"
                   value={typeFilter}
-                  onChange={(e) => setTypeFilter(e.target.value)}
+                  onChange={(e) => filterBy(setTypeFilter, e.target.value)}
                   className="w-full px-4 py-2 border border-neutral-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                 >
                   <option value="all">{t('pubs:filters.allTypes')}</option>
@@ -147,7 +148,7 @@ export default function Publications() {
                 <select
                   id="year"
                   value={yearFilter}
-                  onChange={(e) => setYearFilter(e.target.value)}
+                  onChange={(e) => filterBy(setYearFilter, e.target.value)}
                   className="w-full px-4 py-2 border border-neutral-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                 >
                   <option value="all">{t('pubs:filters.allYears')}</option>
@@ -184,6 +185,7 @@ export default function Publications() {
                 setSearchQuery('');
                 setTypeFilter('all');
                 setYearFilter('all');
+                setCurrentPage(1);
               }}
             />
           ) : (

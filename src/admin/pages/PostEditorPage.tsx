@@ -5,8 +5,7 @@ import { api, ApiError, type LibraryKind, type LibraryPost } from '../api';
 import { useToast, useUnsavedChanges } from '../session';
 import { Alert, Badge, Button, Card, ConfirmDialog, Field, LoadingState, PageHeader, TextArea, TextInput } from '../ui';
 import RichTextEditor from '../RichTextEditor';
-import { POST_STATUS, todayIso, uploadFile, useLibraryOptions } from '../library';
-import { KIND_TEXT } from './PostsListPage';
+import { KIND_TEXT, POST_STATUS, todayIso, uploadFile, useLibraryOptions } from '../library';
 
 interface Form {
   title: string;

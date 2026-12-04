@@ -6,7 +6,7 @@ import { GlobeAltIcon } from '@heroicons/react/24/outline';
  * country-flag-icons package). Images are used instead of flag emojis
  * because Windows renders flag emojis as plain letters ("NG", "KE").
  */
-export function getCountryFlagUrl(iso2: string): string | null {
+function getCountryFlagUrl(iso2: string): string | null {
   if (!iso2 || !/^[a-z]{2}$/i.test(iso2)) return null;
   return `/flags/${iso2.toLowerCase()}.svg`;
 }

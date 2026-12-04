@@ -118,13 +118,19 @@ export default function TeamEditorPage() {
   const fileInput = useRef<HTMLInputElement>(null);
   const [preview, setPreview] = useState({ bio: false, lists: false });
 
-  useEffect(() => {
+  // Moving from someone's profile to "Add a member": start from an empty form.
+  const [shownId, setShownId] = useState(id);
+  if (id !== shownId) {
+    setShownId(id);
     if (isNew) {
       setMember(null);
       setInitial(EMPTY);
       setForm(EMPTY);
-      return;
     }
+  }
+
+  useEffect(() => {
+    if (isNew) return;
     api.get<AdminTeamMember>(`/team/${id}`)
       .then((m) => {
         setMember(m);

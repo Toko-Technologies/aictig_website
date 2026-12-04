@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { sanitizeEditorHtml } from '../admin/RichTextEditor';
+// The editor cleans everything typed or pasted with this function.
+import { sanitizeRichHtml as sanitizeEditorHtml } from '../utils/sanitizeHtml';
 
 describe('rich text editor cleaning', () => {
   it('wraps loose text in a paragraph', () => {

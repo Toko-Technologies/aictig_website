@@ -9,23 +9,8 @@ import {
 } from '@heroicons/react/24/outline';
 import { api, type LibraryKind, type LibraryPost } from '../api';
 import { Alert, Badge, Card, EmptyState, LoadingState, PageHeader, TextInput } from '../ui';
-import { formatDate, POST_STATUS } from '../library';
+import { formatDate, KIND_TEXT, POST_STATUS } from '../library';
 import * as wordpress from '../../utils/graphql';
-
-export const KIND_TEXT: Record<LibraryKind, { title: string; one: string; description: string; publicPath: string }> = {
-  news: {
-    title: 'News',
-    one: 'news article',
-    description: 'News articles on the News page and the home page.',
-    publicPath: '/news',
-  },
-  publications: {
-    title: 'Publications',
-    one: 'publication',
-    description: 'Articles, policy briefs, reports and other publications on the Publications page.',
-    publicPath: '/publications',
-  },
-};
 
 interface Row {
   key: string;
@@ -44,14 +29,28 @@ export default function PostsListPage({ kind }: { kind: LibraryKind }) {
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState('');
 
-  useEffect(() => {
+  // Switching between News and Publications: clear the other list straight away.
+  const [shownKind, setShownKind] = useState(kind);
+  if (kind !== shownKind) {
+    setShownKind(kind);
     setMine(null);
     setOlder(null);
-    api.get<LibraryPost[]>(`/library/${kind}`).then(setMine).catch((e) => setError(e.message));
+    setError(null);
+  }
+
+  useEffect(() => {
+    // A slow answer for the list we just left must not replace this one.
+    let active = true;
+    api.get<LibraryPost[]>(`/library/${kind}`)
+      .then((list) => { if (active) setMine(list); })
+      .catch((e) => { if (active) setError(e.message); });
     const fromWordPress = kind === 'news'
       ? wordpress.fetchNewsArticles().then((list) => list.map((a) => ({ key: `wp-${a.id}`, title: a.title, date: a.date, image: a.image, link: `/news/${a.slug}` })))
       : wordpress.fetchPublications().then((list) => list.map((p) => ({ key: `wp-${p.id}`, title: p.title, date: `${p.year}-01-01`, image: p.cover, link: `/publications/${p.slug}` })));
-    fromWordPress.then(setOlder).catch(() => setOlder([]));
+    fromWordPress
+      .then((rows) => { if (active) setOlder(rows); })
+      .catch(() => { if (active) setOlder([]); });
+    return () => { active = false; };
   }, [kind]);
 
   const q = query.trim().toLowerCase();

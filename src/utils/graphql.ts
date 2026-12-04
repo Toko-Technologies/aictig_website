@@ -351,7 +351,6 @@ export async function fetchAllDocuments(): Promise<Policy[]> {
   const allDocuments: Policy[] = [];
   let cursor: string | null = null;
 
-  // eslint-disable-next-line no-constant-condition
   while (true) {
     const result: DocumentsResponse = await graphqlFetch(
       DOCUMENTS_QUERY,
@@ -519,7 +518,6 @@ async function fetchPostsByCategory(categoryName: string): Promise<GraphQLPostNo
   const allNodes: GraphQLPostNode[] = [];
   let cursor: string | null = null;
 
-  // eslint-disable-next-line no-constant-condition
   while (true) {
     const result: PostsResponse = await graphqlFetch(
       POSTS_QUERY,

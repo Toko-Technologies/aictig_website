@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { CalendarIcon, MapPinIcon } from '@heroicons/react/24/outline';
 import Seo from '../components/Seo';
 import Lightbox from '../components/Lightbox';
@@ -24,13 +24,13 @@ export default function Gallery() {
     setLightboxOpen(true);
   };
 
-  const handlePrevious = () => {
+  const handlePrevious = useCallback(() => {
     setCurrentImageIndex((prev) => (prev === 0 ? images.length - 1 : prev - 1));
-  };
+  }, [images.length]);
 
-  const handleNext = () => {
+  const handleNext = useCallback(() => {
     setCurrentImageIndex((prev) => (prev === images.length - 1 ? 0 : prev + 1));
-  };
+  }, [images.length]);
 
   // Keyboard navigation
   useEffect(() => {
@@ -43,7 +43,7 @@ export default function Gallery() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [lightboxOpen, images.length]);
+  }, [lightboxOpen, handlePrevious, handleNext]);
 
   return (
     <>

@@ -41,12 +41,14 @@ function writeCache(data: HomeCache) {
 
 export default function Home() {
   const { t } = useTranslation(['home', 'common']);
-  const [policies, setPolicies] = useState<Policy[]>([]);
-  const [publications, setPublications] = useState<Publication[]>([]);
-  const [news, setNews] = useState<NewsArticle[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [totalPolicies, setTotalPolicies] = useState(0);
-  const [totalPublications, setTotalPublications] = useState(0);
+  // Show the last visit's copy instantly, then refresh it if it is stale.
+  const [cached] = useState(readCache);
+  const [policies, setPolicies] = useState<Policy[]>(() => cached?.policies ?? []);
+  const [publications, setPublications] = useState<Publication[]>(() => cached?.publications ?? []);
+  const [news, setNews] = useState<NewsArticle[]>(() => cached?.news ?? []);
+  const [loading, setLoading] = useState(!cached);
+  const [totalPolicies, setTotalPolicies] = useState(() => cached?.totalPolicies ?? 0);
+  const [totalPublications, setTotalPublications] = useState(() => cached?.totalPublications ?? 0);
 
   const applyData = useCallback(
     (policiesData: Policy[], pubsData: Publication[], newsData: NewsArticle[]) => {
@@ -69,20 +71,8 @@ export default function Home() {
   );
   
   useEffect(() => {
-    const cached = readCache();
-
-    // Instantly hydrate from cache if available
-    if (cached) {
-      setPolicies(cached.policies);
-      setPublications(cached.publications);
-      setNews(cached.news);
-      setTotalPolicies(cached.totalPolicies);
-      setTotalPublications(cached.totalPublications);
-      setLoading(false);
-
-      // If cache is fresh, skip network request
-      if (Date.now() - cached.ts < CACHE_TTL) return;
-    }
+    // If the cached copy is fresh, skip the network request
+    if (cached && Date.now() - cached.ts < CACHE_TTL) return;
 
     // Fetch fresh data (foreground if no cache, background if stale)
     Promise.all([
@@ -97,7 +87,7 @@ export default function Home() {
         console.error('Error loading data:', error);
       })
       .finally(() => setLoading(false));
-  }, [applyData]);
+  }, [applyData, cached]);
   
   return (
     <>

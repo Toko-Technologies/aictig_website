@@ -176,7 +176,7 @@ function createMyMemoryProvider({ fetch: fetchImpl = globalThis.fetch, cache, us
     try {
       res = await fetchImpl(`${ENDPOINT}?${params}`, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
     } catch (err) {
-      throw new Error(`could not reach the translation service (${err.name === 'TimeoutError' ? 'timed out' : err.message})`);
+      throw new Error(`could not reach the translation service (${err.name === 'TimeoutError' ? 'timed out' : err.message})`, { cause: err });
     }
     usage.add(length);
     const data = await res.json().catch(() => null);

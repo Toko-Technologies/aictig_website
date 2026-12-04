@@ -19,8 +19,8 @@ import {
 import { Spinner } from './ui';
 import { sanitizeRichHtml, SAFE_URL } from '../utils/sanitizeHtml';
 
-/** Kept under this name for the editor and its tests; the allowlist lives in src/utils/sanitizeHtml.ts. */
-export const sanitizeEditorHtml = sanitizeRichHtml;
+/** The allowlist lives in src/utils/sanitizeHtml.ts. */
+const sanitizeEditorHtml = sanitizeRichHtml;
 
 function ToolButton({ label, onClick, children, active = false }: { label: string; onClick: () => void; children: ReactNode; active?: boolean }) {
   return (

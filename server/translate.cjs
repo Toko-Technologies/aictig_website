@@ -68,7 +68,6 @@ function readApiKey(config) {
 function createClaudeProvider(apiKey) {
   let sdk;
   try {
-    // eslint-disable-next-line global-require
     sdk = require('@anthropic-ai/sdk');
   } catch {
     return null;

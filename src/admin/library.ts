@@ -1,6 +1,22 @@
 /** Shared helpers for the News, Publications and Repository screens. */
 import { useEffect, useState } from 'react';
-import { api, type LibraryOptions, type UploadedFile } from './api';
+import { api, type LibraryKind, type LibraryOptions, type UploadedFile } from './api';
+
+/** Names and places for the two kinds of article. */
+export const KIND_TEXT: Record<LibraryKind, { title: string; one: string; description: string; publicPath: string }> = {
+  news: {
+    title: 'News',
+    one: 'news article',
+    description: 'News articles on the News page and the home page.',
+    publicPath: '/news',
+  },
+  publications: {
+    title: 'Publications',
+    one: 'publication',
+    description: 'Articles, policy briefs, reports and other publications on the Publications page.',
+    publicPath: '/publications',
+  },
+};
 
 let optionsRequest: Promise<LibraryOptions> | null = null;
 

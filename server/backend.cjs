@@ -217,7 +217,6 @@ function createBackend(options = {}) {
   admin.put('/account/password', (req, res) => {
     const { currentPassword, newPassword } = req.body || {};
     const row = db.prepare('SELECT * FROM users WHERE id = ?').get(req.user.id);
-    // eslint-disable-next-line global-require
     if (typeof currentPassword !== 'string' || !require('bcryptjs').compareSync(currentPassword, row.password_hash)) {
       throw new HttpError(400, 'Your current password is not correct.');
     }

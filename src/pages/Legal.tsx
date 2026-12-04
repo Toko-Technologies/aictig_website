@@ -5,18 +5,16 @@ import Markdown from '../components/Markdown';
 
 export default function Legal() {
   const { page } = useParams<{ page: string }>();
-  const [content, setContent] = useState('');
-  const [loading, setLoading] = useState(true);
+  const [loadedContent, setContent] = useState('');
+  const [stillLoading, setLoading] = useState(true);
 
   const validPages = ['privacy', 'terms'];
   const isValidPage = page && validPages.includes(page);
-  
+  const content = isValidPage ? loadedContent : '# Not Found\n\nThe page you requested does not exist.';
+  const loading = isValidPage ? stillLoading : false;
+
   useEffect(() => {
-    if (!isValidPage) {
-      setContent('# Not Found\n\nThe page you requested does not exist.');
-      setLoading(false);
-      return;
-    }
+    if (!isValidPage) return;
 
     const loadContent = async () => {
       try {
