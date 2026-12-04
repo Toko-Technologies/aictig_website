@@ -7,6 +7,7 @@ import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import AdminLayout from './AdminLayout';
 import { AuthProvider, ToastProvider, UnsavedChangesProvider, useAuth } from './session';
 import { LoadingState } from './ui';
+import { claimDocumentForDashboard } from './document';
 import LoginPage from './pages/LoginPage';
 import OverviewPage from './pages/OverviewPage';
 import PageEditorPage from './pages/PageEditorPage';
@@ -34,18 +35,7 @@ function RequireSignIn() {
 }
 
 export default function AdminApp() {
-  useEffect(() => {
-    const previous = document.title;
-    document.title = 'AICTiG Dashboard';
-    const robots = document.createElement('meta');
-    robots.name = 'robots';
-    robots.content = 'noindex, nofollow';
-    document.head.appendChild(robots);
-    return () => {
-      document.title = previous;
-      robots.remove();
-    };
-  }, []);
+  useEffect(() => claimDocumentForDashboard(), []);
 
   return (
     <AuthProvider>
