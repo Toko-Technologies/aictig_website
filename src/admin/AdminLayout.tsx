@@ -10,6 +10,7 @@ import {
   EnvelopeIcon,
   HomeIcon,
   InboxIcon,
+  InformationCircleIcon,
   BookOpenIcon,
   FolderOpenIcon,
   NewspaperIcon,
@@ -56,6 +57,7 @@ const NAV_GROUPS: { title?: string; items: NavItem[] }[] = [
       { to: '/admin/translation', label: 'Translation', icon: LanguageIcon },
       { to: '/admin/users', label: 'Users', icon: KeyIcon },
       { to: '/admin/history', label: 'Change history', icon: ClockIcon },
+      { to: '/admin/about', label: 'About this software', icon: InformationCircleIcon },
     ],
   },
 ];

@@ -23,6 +23,7 @@ import HistoryPage from './pages/HistoryPage';
 import TranslationPage from './pages/TranslationPage';
 import UsersPage from './pages/UsersPage';
 import AccountPage from './pages/AccountPage';
+import AboutPage from './pages/AboutPage';
 
 function RequireSignIn() {
   const { user } = useAuth();
@@ -74,6 +75,7 @@ export default function AdminApp() {
               <Route path="history" element={<HistoryPage />} />
               <Route path="users" element={<UsersPage />} />
               <Route path="account" element={<AccountPage />} />
+              <Route path="about" element={<AboutPage />} />
               <Route path="*" element={<Navigate to="/admin" replace />} />
             </Route>
           </Routes>

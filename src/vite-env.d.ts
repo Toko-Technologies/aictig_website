@@ -10,3 +10,6 @@ interface ImportMetaEnv {
 interface ImportMeta {
   readonly env: ImportMetaEnv;
 }
+
+/** Set at build time from git (vite.config.ts): `git describe` output and the commit date. */
+declare const __APP_RELEASE__: { describe: string; date: string };

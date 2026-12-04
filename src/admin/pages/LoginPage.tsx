@@ -4,6 +4,7 @@ import { EyeIcon, EyeSlashIcon, LockClosedIcon } from '@heroicons/react/24/outli
 import { ApiError } from '../api';
 import { useAuth } from '../session';
 import { Alert, Button, Field, LoadingState, TextInput } from '../ui';
+import MakerFooter from '../MakerFooter';
 
 export default function LoginPage() {
   const { user, signIn, sessionEnded } = useAuth();
@@ -108,6 +109,8 @@ export default function LoginPage() {
         <p className="mt-2 text-center text-xs">
           <a href="/" className="font-medium text-secondary-600 hover:text-secondary-700">← Back to the website</a>
         </p>
+
+        <MakerFooter className="mt-12" />
       </div>
     </div>
   );
