@@ -145,6 +145,8 @@ export default function Contact() {
   return (
     <>
       <Seo
+        path="/contact"
+        crumbName="Contact"
         title={t('title')}
         description="Get in touch with the African Institute for Cybersecurity & Tele-Informatics Governance. Contact us for research collaboration, consultancy, or partnership inquiries."
       />

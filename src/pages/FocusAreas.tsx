@@ -208,6 +208,8 @@ export default function FocusAreas() {
   return (
     <>
       <Seo
+        path="/focus-areas"
+        crumbName="Focus Areas"
         title={t('focusAreas.meta.title')}
         description={t('focusAreas.meta.description')}
       />

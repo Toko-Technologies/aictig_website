@@ -27,7 +27,7 @@ export default function PolicyCard({ policy, variant = 'grid' }: PolicyCardProps
               </Link>
             </h3>
             <p className="text-xs text-neutral-500 mt-0.5 truncate">
-              {policy.organization || policy.country} &bull; {policy.year}
+              {[policy.organization || policy.country, policy.year].filter(Boolean).join(' • ')}
             </p>
           </div>
         </div>
@@ -95,7 +95,7 @@ export default function PolicyCard({ policy, variant = 'grid' }: PolicyCardProps
             </Link>
           </h3>
           <p className="text-xs text-neutral-500 mt-1 truncate">
-            {policy.organization || policy.country} &bull; {policy.year}
+            {[policy.organization || policy.country, policy.year].filter(Boolean).join(' • ')}
           </p>
         </div>
       </div>

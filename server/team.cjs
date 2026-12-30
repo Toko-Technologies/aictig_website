@@ -166,8 +166,14 @@ function createTeam(db, config) {
     return list();
   }
 
+  /** slug -> when the profile was last saved (published members only). */
+  function lastChanges() {
+    return new Map(db.prepare('SELECT slug, updated_at FROM team_members WHERE published = 1').all()
+      .map((r) => [r.slug, r.updated_at]));
+  }
+
   seedIfEmpty();
-  return { list, get, create, update, remove, reorder };
+  return { lastChanges, list, get, create, update, remove, reorder };
 }
 
 module.exports = { createTeam, slugify, validateMember };

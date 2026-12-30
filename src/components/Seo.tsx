@@ -1,130 +1,84 @@
-import { useEffect } from 'react';
+import { useContext, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { HeadCollector } from '../context/HeadCollector';
+import { cleanPath } from '../ssr/pageData';
+import { buildHead, JSONLD_ID, type Head, type HeadInput } from '../utils/seo';
 
-const SITE_URL = 'https://www.aictig.org';
-const SUPPORTED_LANGS = ['en', 'ar', 'sw', 'fr', 'ru', 'zh', 'pt'];
-
-interface SeoProps {
+interface SeoProps extends Partial<Pick<HeadInput, 'keywords' | 'image' | 'type' | 'crumbs' | 'crumbName' | 'jsonLd' | 'noindex' | 'notFound'>> {
+  /** Page title; the site name is added. Left out on the home page. */
   title?: string;
   description?: string;
-  keywords?: string[];
-  image?: string;
-  type?: string;
-  url?: string;
+  /** Canonical path. Default: the current address without a trailing slash. */
+  path?: string;
 }
+
+const DEFAULT_KEYWORDS = ['cybersecurity', 'Africa', 'policy', 'governance', 'research'];
 
 export default function Seo({
   title,
   description = 'African Institute for Cybersecurity & Tele-Informatics Governance - Research, policies, and publications on cybersecurity governance across Africa.',
-  keywords = ['cybersecurity', 'Africa', 'policy', 'governance', 'research'],
-  image = '/logo-aictig.png',
-  type = 'website',
-  url,
+  keywords = DEFAULT_KEYWORDS,
+  path,
+  ...rest
 }: SeoProps) {
   const { t, i18n } = useTranslation('common');
   const { pathname } = useLocation();
+  const collect = useContext(HeadCollector);
 
-  const siteName = t('siteFullName');
-  const fullTitle = title ? `${title} | ${t('siteName')}` : siteName;
-  const pageUrl = url || `${SITE_URL}${pathname}`;
-  const absoluteImage = image.startsWith('http') ? image : `${SITE_URL}${image}`;
+  const head = buildHead({
+    ...rest,
+    title: title ? `${title} | ${t('siteName')}` : `${t('siteName')} - ${t('siteFullName')}`,
+    siteName: t('siteFullName'),
+    description,
+    keywords,
+    path: path ?? cleanPath(pathname),
+    lang: i18n.language,
+  });
+  collect?.(head);
 
-  useEffect(() => {
-    document.title = fullTitle;
+  const serialized = JSON.stringify(head);
+  useEffect(() => applyHead(JSON.parse(serialized)), [serialized]);
 
-    // Standard meta
-    setMeta('name', 'description', description);
-    setMeta('name', 'keywords', keywords.join(', '));
+  return null;
+}
 
-    // Canonical URL
-    let canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+function applyHead(head: Head) {
+  document.title = head.title;
+
+  for (const { attr, key, content } of head.metas) {
+    let el = document.querySelector<HTMLMetaElement>(`meta[${attr}="${key}"]`);
+    if (!el) {
+      el = document.createElement('meta');
+      el.setAttribute(attr, key);
+      document.head.appendChild(el);
+    }
+    el.setAttribute('content', content);
+  }
+  if (!head.metas.some((m) => m.key === 'robots')) document.querySelector('meta[name="robots"]')?.remove();
+
+  let canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+  if (!head.canonical) {
+    canonical?.remove();
+  } else {
     if (!canonical) {
       canonical = document.createElement('link');
       canonical.setAttribute('rel', 'canonical');
       document.head.appendChild(canonical);
     }
-    canonical.setAttribute('href', pageUrl);
-
-    // Open Graph
-    setMeta('property', 'og:title', fullTitle);
-    setMeta('property', 'og:description', description);
-    setMeta('property', 'og:type', type);
-    setMeta('property', 'og:image', absoluteImage);
-    setMeta('property', 'og:url', pageUrl);
-    setMeta('property', 'og:site_name', siteName);
-    setMeta('property', 'og:locale', langToLocale(i18n.language));
-
-    // Twitter Card (uses name= per spec)
-    setMeta('name', 'twitter:card', 'summary_large_image');
-    setMeta('name', 'twitter:title', fullTitle);
-    setMeta('name', 'twitter:description', description);
-    setMeta('name', 'twitter:image', absoluteImage);
-
-    // hreflang alternate links
-    updateHreflang(pageUrl);
-
-    // JSON-LD WebPage (dynamic per page)
-    updateJsonLd(fullTitle, description, pageUrl, absoluteImage, i18n.language);
-  }, [fullTitle, description, keywords, image, type, pageUrl, absoluteImage, siteName, i18n.language]);
-
-  return null;
-}
-
-function setMeta(attr: 'name' | 'property', key: string, content: string) {
-  let el = document.querySelector<HTMLMetaElement>(`meta[${attr}="${key}"]`);
-  if (!el) {
-    el = document.createElement('meta');
-    el.setAttribute(attr, key);
-    document.head.appendChild(el);
+    canonical.setAttribute('href', head.canonical);
   }
-  el.setAttribute('content', content);
-}
 
-/** Add <link rel="alternate" hreflang="..."> for each supported language + x-default */
-function updateHreflang(pageUrl: string) {
-  document.querySelectorAll('link[data-seo-hreflang]').forEach(el => el.remove());
-
-  for (const lang of SUPPORTED_LANGS) {
-    appendHreflang(lang, pageUrl);
+  let script = document.getElementById(JSONLD_ID) as HTMLScriptElement | null;
+  if (!head.jsonLd) {
+    script?.remove();
+  } else {
+    if (!script) {
+      script = document.createElement('script');
+      script.id = JSONLD_ID;
+      script.type = 'application/ld+json';
+      document.head.appendChild(script);
+    }
+    script.textContent = head.jsonLd;
   }
-  appendHreflang('x-default', pageUrl);
-}
-
-function appendHreflang(hreflang: string, href: string) {
-  const link = document.createElement('link');
-  link.setAttribute('rel', 'alternate');
-  link.setAttribute('hreflang', hreflang);
-  link.setAttribute('href', href);
-  link.setAttribute('data-seo-hreflang', '');
-  document.head.appendChild(link);
-}
-
-/** Inject / update a JSON-LD WebPage script for the current page */
-function updateJsonLd(title: string, description: string, url: string, image: string, lang: string) {
-  const id = 'seo-jsonld-webpage';
-  let script = document.getElementById(id) as HTMLScriptElement | null;
-  if (!script) {
-    script = document.createElement('script');
-    script.id = id;
-    script.type = 'application/ld+json';
-    document.head.appendChild(script);
-  }
-  script.textContent = JSON.stringify({
-    '@context': 'https://schema.org',
-    '@type': 'WebPage',
-    name: title,
-    description,
-    url,
-    image,
-    inLanguage: lang,
-  });
-}
-
-function langToLocale(lang: string): string {
-  const map: Record<string, string> = {
-    en: 'en_US', ar: 'ar_SA', sw: 'sw_KE',
-    fr: 'fr_FR', ru: 'ru_RU', zh: 'zh_CN', pt: 'pt_PT',
-  };
-  return map[lang] || 'en_US';
 }

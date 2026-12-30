@@ -49,6 +49,8 @@ export default function About() {
   return (
     <>
       <Seo
+        path="/about"
+        crumbName="About"
         title={t('about:meta.title')}
         description={t('about:meta.description')}
       />

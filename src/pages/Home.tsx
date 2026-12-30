@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useState, useEffect, useCallback } from 'react';
 import { CalendarIcon } from '@heroicons/react/24/outline';
 import dayjs from 'dayjs';
@@ -8,10 +8,11 @@ import PolicyCard from '../components/PolicyCard';
 import PublicationCard from '../components/PublicationCard';
 import { SkeletonCard } from '../components/Skeleton';
 import { fetchAllDocuments, fetchPublications, fetchNewsArticles } from '../utils/content';
+import { getPageData } from '../ssr/pageData';
 import { Policy, Publication, NewsArticle } from '../types';
 
 /* ── Lightweight localStorage cache (stale-while-revalidate) ──── */
-const CACHE_KEY = 'aictig_home_v1';
+const CACHE_KEY = 'aictig_home_v2';
 const CACHE_TTL = 5 * 60 * 1000; // 5 minutes — after this, background refresh
 
 interface HomeCache {
@@ -41,8 +42,12 @@ function writeCache(data: HomeCache) {
 
 export default function Home() {
   const { t } = useTranslation(['home', 'common']);
-  // Show the last visit's copy instantly, then refresh it if it is stale.
-  const [cached] = useState(readCache);
+  const { pathname } = useLocation();
+  // Content sent with the page; otherwise the last visit's copy, refreshed if it is stale.
+  const [cached] = useState<HomeCache | null>(() => {
+    const sent = getPageData(pathname).home;
+    return sent ? { ts: Date.now(), ...sent } : readCache();
+  });
   const [policies, setPolicies] = useState<Policy[]>(() => cached?.policies ?? []);
   const [publications, setPublications] = useState<Publication[]>(() => cached?.publications ?? []);
   const [news, setNews] = useState<NewsArticle[]>(() => cached?.news ?? []);
@@ -92,7 +97,6 @@ export default function Home() {
   return (
     <>
       <Seo
-        title={t('common:navigation.home')}
         description={t('home:hero.subtitle')}
         keywords={['cybersecurity', 'Africa', 'ICT governance', 'policy repository', 'digital transformation', 'data protection', 'AICTiG']}
       />

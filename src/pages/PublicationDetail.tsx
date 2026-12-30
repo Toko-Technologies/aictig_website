@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useLocation, useParams, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   CalendarIcon,
@@ -14,23 +14,27 @@ import Tag from '../components/Tag';
 import { useToast } from '../context/UiContext';
 import { TextSkeleton } from '../components/Skeleton';
 import { fetchPublicationBySlug } from '../utils/content';
+import { getPageData } from '../ssr/pageData';
+import { publicationJsonLd } from '../utils/seo';
 import type { Publication } from '../types';
 
 export default function PublicationDetail() {
   const { slug } = useParams<{ slug: string }>();
   const { t } = useTranslation(['pubs', 'common']);
   const { showToast } = useToast();
-  const [publication, setPublication] = useState<Publication | null>(null);
-  const [loading, setLoading] = useState(true);
+  const { pathname } = useLocation();
+  const [sent] = useState(() => getPageData(pathname).publication);
+  const [publication, setPublication] = useState<Publication | null>(sent?.item ?? null);
+  const [loading, setLoading] = useState(!sent);
 
   useEffect(() => {
-    if (!slug) return;
+    if (!slug || getPageData(pathname).publication) return;
 
     fetchPublicationBySlug(slug)
       .then((data) => setPublication(data))
       .catch((err) => console.error('Failed to fetch publication:', err))
       .finally(() => setLoading(false));
-  }, [slug]);
+  }, [slug, pathname]);
 
   const handleShare = () => {
     if (navigator.share) {
@@ -60,6 +64,7 @@ export default function PublicationDetail() {
   if (!publication) {
     return (
       <main className="bg-neutral-50 min-h-screen py-16">
+        <Seo title="Publication not found" description="This publication does not exist." notFound />
         <div className="container-custom text-center">
           <h1 className="text-2xl font-bold text-neutral-900 mb-2">
             {t('common:notFound')}
@@ -79,8 +84,13 @@ export default function PublicationDetail() {
     <>
       <Seo
         title={publication.title}
-        description={publication.abstract}
+        description={publication.abstract || `Publication from AICTiG: ${publication.title}`}
         image={publication.cover}
+        type="article"
+        path={`/publications/${encodeURIComponent(publication.slug)}`}
+        crumbs={[{ name: 'Publications', path: '/publications' }]}
+        crumbName={publication.title}
+        jsonLd={publicationJsonLd(publication)}
       />
       <main className="bg-neutral-50 min-h-screen py-16">
         <div className="container-custom max-w-4xl">

@@ -55,6 +55,7 @@ export async function changeLanguage(lng: string): Promise<void> {
 
 // Stored language, else the browser's language, else English.
 const getInitialLanguage = (): string => {
+  if (typeof document === 'undefined') return 'en'; // the server renders in English
   let stored: string | null = null;
   try {
     stored = globalThis.localStorage?.getItem('aictig-language') ?? null;
@@ -104,7 +105,9 @@ i18n.on('languageChanged', (lng) => {
 });
 
 // Set initial dir
-document.documentElement.setAttribute('lang', i18n.language);
-document.documentElement.setAttribute('dir', i18n.language === 'ar' ? 'rtl' : 'ltr');
+if (typeof document !== 'undefined') {
+  document.documentElement.setAttribute('lang', i18n.language);
+  document.documentElement.setAttribute('dir', i18n.language === 'ar' ? 'rtl' : 'ltr');
+}
 
 export default i18n;

@@ -6,6 +6,8 @@
  * downloaded by the time the visitor clicks. After the first page has
  * loaded, prefetchAllPages() fetches the rest while the browser is idle.
  */
+import type { ComponentType } from 'react';
+
 export const pageLoaders = {
   about: () => import('./About'),
   expert: () => import('./Expert'),
@@ -22,7 +24,7 @@ export const pageLoaders = {
   legal: () => import('./Legal'),
 };
 
-type PageName = keyof typeof pageLoaders;
+export type PageName = keyof typeof pageLoaders;
 
 /** Which page a path opens (Home is part of the main bundle, so it is not listed). */
 function pageFor(path: string): PageName | null {
@@ -41,6 +43,22 @@ function pageFor(path: string): PageName | null {
   if (p === '/contact') return 'contact';
   if (p.startsWith('/legal/')) return 'legal';
   return null;
+}
+
+// Pages whose code is already here. The server loads all of them before it
+// renders, and main.tsx loads the opened page before taking over the server's
+// HTML, so neither ever shows the loading spinner in place of the page.
+const ready = new Map<PageName, ComponentType>();
+
+export const readyPage = (name: PageName) => ready.get(name);
+
+export async function preparePage(name: PageName): Promise<void> {
+  ready.set(name, (await pageLoaders[name]()).default);
+}
+
+export async function preparePageFor(path: string): Promise<void> {
+  const name = pageFor(path);
+  if (name) await preparePage(name);
 }
 
 const started = new Set<PageName>();

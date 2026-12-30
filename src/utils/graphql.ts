@@ -3,7 +3,14 @@ import type { Policy, Publication, NewsArticle } from '../types';
 // Both dev and production use /wp-graphql — Vite dev proxy and Apache
 // production proxy both rewrite this to the real WordPress GraphQL endpoint.
 // This keeps the backend domain completely hidden from the browser.
-const GRAPHQL_ENDPOINT = '/wp-graphql';
+let graphqlEndpoint = '/wp-graphql';
+let graphqlTimeoutMs = 0;
+
+/** Used by the server, which has to give a full address and a time limit. */
+export function configureGraphql(options: { endpoint: string; timeoutMs: number }): void {
+  graphqlEndpoint = options.endpoint;
+  graphqlTimeoutMs = options.timeoutMs;
+}
 
 // WordPress uploads prefix — stripped and replaced with /documents/ so the
 // backend domain is never exposed to the browser. In dev Vite reverse-proxies
@@ -134,6 +141,7 @@ interface GraphQLMediaNode {
   mimeType?: string | null;
   fileSize?: number | null;
   date?: string | null;
+  modifiedGmt?: string | null;
   categories: {
     nodes: Array<{ name: string }>;
   };
@@ -172,6 +180,7 @@ const DOCUMENTS_QUERY = `
         mimeType
         fileSize
         date
+        modifiedGmt
         categories {
           nodes {
             name
@@ -192,6 +201,7 @@ const SINGLE_DOCUMENT_QUERY = `
       mimeType
       fileSize
       date
+      modifiedGmt
       categories {
         nodes {
           name
@@ -206,10 +216,11 @@ async function graphqlFetch<T>(
   query: string,
   variables: Record<string, unknown> = {},
 ): Promise<T> {
-  const response = await fetch(GRAPHQL_ENDPOINT, {
+  const response = await fetch(graphqlEndpoint, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ query, variables }),
+    ...(graphqlTimeoutMs ? { signal: AbortSignal.timeout(graphqlTimeoutMs) } : {}),
   });
 
   if (!response.ok) {
@@ -268,17 +279,21 @@ function parseCategories(categoryNodes: Array<{ name: string }>) {
     orgLevel || (countryCode ? 'national' : 'national');
 
   return {
-    year: years.length > 0 ? Math.max(...years) : new Date().getFullYear(),
+    year: years.length > 0 ? Math.max(...years) : null,
     country: countryName,
     countryCode,
     region,
     languages: languages.length > 0 ? languages : ['en'],
+    languageUnknown: languages.length === 0 || undefined,
     themes,
     level,
     orgLabel,
     orgKey,
   };
 }
+
+/** WordPress gives UTC times without saying so. */
+const toIsoTime = (gmt?: string | null) => (gmt ? `${gmt.replace(/Z$/, '')}Z` : undefined);
 
 /** Rewrite a WordPress media URL to a local /documents/ path. */
 function toLocalFileUrl(url: string | null | undefined): string {
@@ -305,10 +320,12 @@ function transformMediaNode(node: GraphQLMediaNode): Policy {
     organization: parsed.orgLabel || undefined,
     organizationKey: parsed.orgKey || undefined,
     languages: parsed.languages,
+    languageUnknown: parsed.languageUnknown,
     summary,
     themes: parsed.themes,
     fileUrl: toLocalFileUrl(node.mediaItemUrl),
     tags: parsed.themes.map((t) => t.toLowerCase().replace(/\s+/g, '-')),
+    updatedAt: toIsoTime(node.modifiedGmt),
   };
 }
 
@@ -397,6 +414,7 @@ interface GraphQLPostNode {
   title: string;
   slug: string;
   date: string;
+  modifiedGmt?: string | null;
   excerpt: string;
   content: string;
   author: { node: { name: string } };
@@ -434,6 +452,7 @@ const POSTS_QUERY = `
         title
         slug
         date
+        modifiedGmt
         excerpt
         content
         author { node { name } }
@@ -452,6 +471,7 @@ const SINGLE_POST_QUERY = `
       title
       slug
       date
+      modifiedGmt
       excerpt
       content
       author { node { name } }
@@ -487,6 +507,8 @@ function transformPostToPublication(node: GraphQLPostNode): Publication {
     title: node.title,
     slug: node.slug,
     authors: [node.author.node.name],
+    date: node.date,
+    updatedAt: toIsoTime(node.modifiedGmt),
     year: new Date(node.date).getFullYear(),
     type,
     abstract: stripHtml(node.excerpt),
@@ -505,6 +527,7 @@ function transformPostToNewsArticle(node: GraphQLPostNode): NewsArticle {
     title: node.title,
     slug: node.slug,
     date: node.date,
+    updatedAt: toIsoTime(node.modifiedGmt),
     excerpt: stripHtml(node.excerpt),
     body: node.content,
     image: toLocalImageUrl(node.featuredImage?.node?.sourceUrl),
@@ -644,7 +667,7 @@ export async function fetchLatestUpdates(
     ...docs.map((d) => ({
       text: d.title,
       link: `/repository/${d.id}`,
-      date: new Date(`${d.year}-01-01`).getTime(),
+      date: d.year ? new Date(`${d.year}-01-01`).getTime() : 0,
     })),
   ];
 

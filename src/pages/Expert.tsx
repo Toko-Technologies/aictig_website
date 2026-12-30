@@ -15,6 +15,7 @@ import ExpertPhoto from '../components/ExpertPhoto';
 import InlineMarkdown from '../components/InlineMarkdown';
 import { TextSkeleton } from '../components/Skeleton';
 import { useTeam } from '../content/team';
+import { personJsonLd } from '../utils/seo';
 
 function LinkedInIcon({ className }: { className?: string }) {
   return (
@@ -54,8 +55,10 @@ function ProfileSection({
               aria-hidden="true"
             />
           </Disclosure.Button>
+          {/* unmount={false}: a closed section stays in the page, hidden, so its text is always there to find. */}
           <Transition
             as={Fragment}
+            unmount={false}
             enter="transition duration-150 ease-out"
             enterFrom="opacity-0 -translate-y-1"
             enterTo="opacity-100 translate-y-0"
@@ -63,7 +66,7 @@ function ProfileSection({
             leaveFrom="opacity-100"
             leaveTo="opacity-0"
           >
-            <Disclosure.Panel className="px-6 pb-6 pt-1 border-t border-neutral-100">
+            <Disclosure.Panel unmount={false} className="px-6 pb-6 pt-1 border-t border-neutral-100">
               {children}
             </Disclosure.Panel>
           </Transition>
@@ -109,6 +112,7 @@ export default function Expert() {
   if (!expert) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-neutral-50">
+        <Seo title={t('experts.notFound')} notFound />
         <div className="text-center">
           <h1 className="text-2xl md:text-3xl font-bold text-neutral-900 mb-4">{t('experts.notFound')}</h1>
           <Link to="/about#team" className="text-primary-600 hover:text-primary-700 font-medium">
@@ -125,7 +129,13 @@ export default function Expert() {
 
   return (
     <>
-      <Seo title={expert.name} description={`${expert.role} at AICTiG. ${expert.summary}`} image={expert.photo} />
+      <Seo title={expert.name} description={`${expert.role} at AICTiG. ${expert.summary}`} image={expert.photo}
+        type="profile"
+        path={`/experts/${expert.slug}`}
+        crumbs={[{ name: 'About', path: '/about' }]}
+        crumbName={expert.name}
+        jsonLd={personJsonLd(expert)}
+      />
 
       <main>
         {/* Back link */}

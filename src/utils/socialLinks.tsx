@@ -7,6 +7,14 @@ export interface SocialLink {
   icon: ReactNode;
 }
 
+/** False for an empty address or a placeholder such as wa.me/0000000000 (no real number). */
+export function hasWhatsAppNumber(url: string): boolean {
+  if (!url) return false;
+  if (/^https:\/\/(www\.)?(chat\.whatsapp\.com|whatsapp\.com\/channel|wa\.me\/(message|qr))\/./i.test(url)) return true;
+  const digits = (/(?:wa\.me\/|phone=)\+?([\d\s-]+)/i.exec(url)?.[1] || '').replace(/\D/g, '');
+  return digits.length >= 7 && !/^(\d)\1+$/.test(digits);
+}
+
 /** Social media links; the addresses are set in the dashboard (empty = hidden). */
 export function getSocialLinks(iconSize = 'h-5 w-5'): SocialLink[] {
   const links = getSiteSettings().socialLinks;
@@ -58,5 +66,5 @@ export function getSocialLinks(iconSize = 'h-5 w-5'): SocialLink[] {
       ),
     },
   ];
-  return all.filter((link) => link.url);
+  return all.filter((link) => (link.name === 'WhatsApp' ? hasWhatsAppNumber(link.url) : link.url));
 }

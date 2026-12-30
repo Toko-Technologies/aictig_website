@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useLocation, useParams, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   ArrowDownTrayIcon,
@@ -16,39 +16,35 @@ import CountryFlag from '../components/CountryFlag';
 import Tag from '../components/Tag';
 import PolicyCard from '../components/PolicyCard';
 import { TextSkeleton } from '../components/Skeleton';
-import { fetchDocumentById, fetchAllDocuments } from '../utils/content';
+import { fetchDocumentById, fetchAllDocuments, relatedDocuments } from '../utils/content';
+import { getPageData } from '../ssr/pageData';
+import { documentDescription, documentJsonLd, documentTitle } from '../utils/seo';
 import type { Policy } from '../types';
 
 export default function PolicyDetail() {
   const { id } = useParams<{ id: string }>();
   const { t } = useTranslation(['repo', 'common']);
-  const [policy, setPolicy] = useState<Policy | null>(null);
-  const [relatedPolicies, setRelatedPolicies] = useState<Policy[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { pathname } = useLocation();
+  const [sent] = useState(() => getPageData(pathname).document);
+  const [policy, setPolicy] = useState<Policy | null>(sent?.item ?? null);
+  const [relatedPolicies, setRelatedPolicies] = useState<Policy[]>(sent?.related ?? []);
+  const [loading, setLoading] = useState(!sent);
 
   useEffect(() => {
-    if (!id) return;
+    if (!id || getPageData(pathname).document) return;
     fetchDocumentById(id)
       .then((found) => {
         setPolicy(found);
         if (found) {
           // Fetch related policies by same country or themes
           fetchAllDocuments().then((data) => {
-            const related = data
-              .filter(
-                (p) =>
-                  p.id !== found.id &&
-                  (p.countryCode === found.countryCode ||
-                    p.themes.some((theme) => found.themes.includes(theme)))
-              )
-              .slice(0, 3);
-            setRelatedPolicies(related);
+            setRelatedPolicies(relatedDocuments(found, data));
           });
         }
       })
       .catch((err) => console.error('Failed to fetch document:', err))
       .finally(() => setLoading(false));
-  }, [id]);
+  }, [id, pathname]);
 
   if (loading) {
     return (
@@ -63,6 +59,7 @@ export default function PolicyDetail() {
   if (!policy) {
     return (
       <main className="bg-neutral-50 min-h-screen py-16">
+        <Seo title="Document not found" description="This document does not exist." notFound />
         <div className="container-custom text-center">
           <DocumentTextIcon className="w-16 h-16 text-neutral-400 mx-auto mb-4" />
           <h1 className="text-2xl font-bold text-neutral-900 mb-2">
@@ -82,8 +79,12 @@ export default function PolicyDetail() {
   return (
     <>
       <Seo
-        title={policy.title}
-        description={policy.summary || `${policy.title} — ${policy.country} (${policy.year})`}
+        title={documentTitle(policy)}
+        description={documentDescription(policy)}
+        path={`/repository/${policy.id}`}
+        crumbs={[{ name: 'Repository', path: '/repository' }]}
+        crumbName={policy.title}
+        jsonLd={documentJsonLd(policy)}
         keywords={['policy', policy.country, ...policy.themes].filter(Boolean)}
         type="article"
       />
@@ -122,22 +123,6 @@ export default function PolicyDetail() {
                     {t('repo:detail.summary')}
                   </h2>
                   <p className="text-neutral-700 leading-relaxed">{policy.summary}</p>
-                </section>
-
-                {/* Key points */}
-                <section className="mb-8">
-                  <h2 className="text-xl font-semibold text-neutral-900 mb-4">
-                    {t('repo:detail.keyPoints')}
-                  </h2>
-                  <ul className="list-disc list-inside space-y-2 text-neutral-700">
-                    <li>Establishes regulatory framework for {policy.type.toLowerCase()}</li>
-                    <li>Addresses {policy.themes.join(', ').toLowerCase()} concerns</li>
-                    <li>
-                      Available in {policy.languages.length} language
-                      {policy.languages.length > 1 ? 's' : ''}
-                    </li>
-                    <li>Published in {policy.year}</li>
-                  </ul>
                 </section>
 
                 {/* Tags */}
@@ -208,13 +193,15 @@ export default function PolicyDetail() {
                     </div>
                   )}
 
-                  <div>
-                    <dt className="flex items-center gap-2 text-neutral-600 mb-1">
-                      <CalendarIcon className="w-4 h-4" />
-                      {t('repo:detail.year')}
-                    </dt>
-                    <dd className="font-medium text-neutral-900">{policy.year}</dd>
-                  </div>
+                  {policy.year && (
+                    <div>
+                      <dt className="flex items-center gap-2 text-neutral-600 mb-1">
+                        <CalendarIcon className="w-4 h-4" />
+                        {t('repo:detail.year')}
+                      </dt>
+                      <dd className="font-medium text-neutral-900">{policy.year}</dd>
+                    </div>
+                  )}
 
                   <div>
                     <dt className="flex items-center gap-2 text-neutral-600 mb-1">

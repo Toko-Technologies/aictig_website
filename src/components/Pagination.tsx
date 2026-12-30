@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ChevronLeftIcon, ChevronRightIcon } from '@heroicons/react/24/outline';
 
@@ -5,6 +7,12 @@ interface PaginationProps {
   currentPage: number;
   totalPages: number;
   onPageChange: (page: number) => void;
+  /**
+   * Address of each page. When given, the controls are links that search
+   * engines can follow; without it (filtered lists, which have no address of
+   * their own) they are buttons that call onPageChange.
+   */
+  hrefFor?: (page: number) => string;
   itemsPerPage?: number;
   totalItems?: number;
 }
@@ -13,6 +21,7 @@ export default function Pagination({
   currentPage,
   totalPages,
   onPageChange,
+  hrefFor,
   itemsPerPage,
   totalItems,
 }: PaginationProps) {
@@ -42,6 +51,28 @@ export default function Pagination({
   const endItem = Math.min(currentPage * (itemsPerPage || 0), totalItems || 0);
   
   if (totalPages <= 1) return null;
+
+  const control = (page: number, className: string, content: ReactNode, current = false) => {
+    const inRange = page >= 1 && page <= totalPages;
+    if (hrefFor && inRange) {
+      return (
+        <Link to={hrefFor(page)} className={className} aria-current={current ? 'page' : undefined}>
+          {content}
+        </Link>
+      );
+    }
+    return (
+      <button
+        onClick={() => onPageChange(page)}
+        disabled={!inRange}
+        className={className}
+        aria-current={current ? 'page' : undefined}
+      >
+        {content}
+      </button>
+    );
+  };
+  const stepClass = 'inline-flex items-center gap-2 rounded-lg border border-neutral-200 px-3 py-2 text-sm font-medium text-neutral-700 transition hover:border-primary-300 hover:text-primary-700 disabled:opacity-50 disabled:cursor-not-allowed focus-ring';
   
   return (
     <nav
@@ -50,18 +81,16 @@ export default function Pagination({
     >
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <div className="flex items-center gap-2 md:gap-3">
-          <button
-            onClick={() => onPageChange(currentPage - 1)}
-            disabled={currentPage === 1}
-            className="inline-flex items-center gap-2 rounded-lg border border-neutral-200 px-3 py-2 text-sm font-medium text-neutral-700 transition hover:border-primary-300 hover:text-primary-700 disabled:opacity-50 disabled:cursor-not-allowed focus-ring"
-          >
-            {isRTL ? (
-              <ChevronRightIcon className="h-5 w-5" aria-hidden="true" />
-            ) : (
-              <ChevronLeftIcon className="h-5 w-5" aria-hidden="true" />
-            )}
-            {t('actions.previous')}
-          </button>
+          {control(currentPage - 1, stepClass, (
+            <>
+              {isRTL ? (
+                <ChevronRightIcon className="h-5 w-5" aria-hidden="true" />
+              ) : (
+                <ChevronLeftIcon className="h-5 w-5" aria-hidden="true" />
+              )}
+              {t('actions.previous')}
+            </>
+          ))}
 
           <div className="hidden md:flex items-center gap-2">
             {getPageNumbers().map((page, index) => (
@@ -71,34 +100,31 @@ export default function Pagination({
                     ...
                   </span>
                 ) : (
-                  <button
-                    onClick={() => onPageChange(page as number)}
-                    className={`inline-flex items-center justify-center rounded-lg px-3 py-2 text-sm font-medium transition focus-ring ${
+                  control(
+                    page as number,
+                    `inline-flex items-center justify-center rounded-lg px-3 py-2 text-sm font-medium transition focus-ring ${
                       currentPage === page
                         ? 'bg-primary-50 text-primary-700 ring-1 ring-primary-200'
                         : 'text-neutral-600 hover:bg-neutral-100'
-                    }`}
-                    aria-current={currentPage === page ? 'page' : undefined}
-                  >
-                    {page}
-                  </button>
+                    }`,
+                    page,
+                    currentPage === page,
+                  )
                 )}
               </span>
             ))}
           </div>
 
-          <button
-            onClick={() => onPageChange(currentPage + 1)}
-            disabled={currentPage === totalPages}
-            className="inline-flex items-center gap-2 rounded-lg border border-neutral-200 px-3 py-2 text-sm font-medium text-neutral-700 transition hover:border-primary-300 hover:text-primary-700 disabled:opacity-50 disabled:cursor-not-allowed focus-ring"
-          >
-            {t('actions.next')}
-            {isRTL ? (
-              <ChevronLeftIcon className="h-5 w-5" aria-hidden="true" />
-            ) : (
-              <ChevronRightIcon className="h-5 w-5" aria-hidden="true" />
-            )}
-          </button>
+          {control(currentPage + 1, stepClass, (
+            <>
+              {t('actions.next')}
+              {isRTL ? (
+                <ChevronLeftIcon className="h-5 w-5" aria-hidden="true" />
+              ) : (
+                <ChevronRightIcon className="h-5 w-5" aria-hidden="true" />
+              )}
+            </>
+          ))}
         </div>
 
         {itemsPerPage && totalItems && (

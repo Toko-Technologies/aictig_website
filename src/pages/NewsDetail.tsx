@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useLocation, useParams, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   CalendarIcon,
@@ -12,19 +12,23 @@ import Breadcrumbs from '../components/Breadcrumbs';
 import Tag from '../components/Tag';
 import { useToast } from '../context/UiContext';
 import { TextSkeleton } from '../components/Skeleton';
-import { fetchNewsArticleBySlug, fetchNewsArticles } from '../utils/content';
+import { fetchNewsArticleBySlug, fetchNewsArticles, relatedNews } from '../utils/content';
+import { getPageData } from '../ssr/pageData';
+import { newsJsonLd } from '../utils/seo';
 import type { NewsArticle } from '../types';
 
 export default function NewsDetail() {
   const { slug } = useParams<{ slug: string }>();
   const { t } = useTranslation(['news', 'common']);
   const { showToast } = useToast();
-  const [article, setArticle] = useState<NewsArticle | null>(null);
-  const [relatedArticles, setRelatedArticles] = useState<NewsArticle[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { pathname } = useLocation();
+  const [sent] = useState(() => getPageData(pathname).article);
+  const [article, setArticle] = useState<NewsArticle | null>(sent?.item ?? null);
+  const [relatedArticles, setRelatedArticles] = useState<NewsArticle[]>(sent?.related ?? []);
+  const [loading, setLoading] = useState(!sent);
 
   useEffect(() => {
-    if (!slug) return;
+    if (!slug || getPageData(pathname).article) return;
 
     // Fetch the single article and related articles in parallel
     Promise.all([
@@ -36,19 +40,12 @@ export default function NewsDetail() {
 
         // Find related articles by tags
         if (found) {
-          const related = allArticles
-            .filter(
-              (a) =>
-                a.slug !== found.slug &&
-                a.tags.some((tag) => found.tags.includes(tag))
-            )
-            .slice(0, 3);
-          setRelatedArticles(related);
+          setRelatedArticles(relatedNews(found, allArticles));
         }
       })
       .catch((err) => console.error('Failed to fetch article:', err))
       .finally(() => setLoading(false));
-  }, [slug]);
+  }, [slug, pathname]);
 
   const handleShare = () => {
     if (navigator.share) {
@@ -78,6 +75,7 @@ export default function NewsDetail() {
   if (!article) {
     return (
       <main className="bg-neutral-50 min-h-screen py-16">
+        <Seo title="Article not found" description="This article does not exist." notFound />
         <div className="container-custom text-center">
           <h1 className="text-2xl font-bold text-neutral-900 mb-2">
             {t('common:notFound')}
@@ -97,8 +95,13 @@ export default function NewsDetail() {
     <>
       <Seo
         title={article.title}
-        description={article.excerpt}
+        description={article.excerpt || `News from AICTiG: ${article.title}`}
         image={article.image}
+        type="article"
+        path={`/news/${encodeURIComponent(article.slug)}`}
+        crumbs={[{ name: 'News', path: '/news' }]}
+        crumbName={article.title}
+        jsonLd={newsJsonLd(article)}
       />
       <main className="bg-neutral-50 min-h-screen py-8 md:py-12">
         <div className="container-custom max-w-5xl">

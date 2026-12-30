@@ -131,6 +131,8 @@ export default function Consultancy() {
   return (
     <>
       <Seo
+        path="/consultancy"
+        crumbName="Consultancy"
         title={t('consultancy.meta.title')}
         description={t('consultancy.meta.description')}
       />

@@ -99,8 +99,10 @@ jobs:
       - name: Confirm the site is up from the public internet
         run: |
           set -u
-          for url in https://aictig.org/ https://www.aictig.org/; do
-            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 "$url")
-            echo "$url -> $code"
-            test "$code" = "200"
-          done
+          code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 https://www.aictig.org/)
+          echo "https://www.aictig.org/ -> $code"
+          test "$code" = "200"
+          # aictig.org answers by sending visitors to the same page on www.
+          moved=$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' --max-time 30 https://aictig.org/about)
+          echo "https://aictig.org/about -> $moved"
+          test "$moved" = "301 https://www.aictig.org/about"

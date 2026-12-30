@@ -4,7 +4,9 @@
  * shared/team.json (the original seed data) are shown instead.
  */
 import { useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import seedTeam from '../../shared/team.json';
+import { getPageData } from '../ssr/pageData';
 
 export interface TeamMember {
   /** URL part of the profile page: /experts/:slug */
@@ -40,8 +42,10 @@ export function fetchTeam(): Promise<TeamMember[]> {
 
 /** The team list, or null while it is loading. */
 export function useTeam(): TeamMember[] | null {
-  const [team, setTeam] = useState<TeamMember[] | null>(null);
+  const { pathname } = useLocation();
+  const [team, setTeam] = useState<TeamMember[] | null>(() => getPageData(pathname).team ?? null);
   useEffect(() => {
+    if (team) return;
     let active = true;
     fetchTeam().then((members) => {
       if (active) setTeam(members);
@@ -49,6 +53,6 @@ export function useTeam(): TeamMember[] | null {
     return () => {
       active = false;
     };
-  }, []);
+  }, [team]);
   return team;
 }

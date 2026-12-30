@@ -13,7 +13,7 @@ interface Row {
   key: string;
   title: string;
   place: string;
-  year: number;
+  year: number | null;
   languages: string[];
   fileUrl: string;
   source: 'dashboard' | 'wordpress';
@@ -55,7 +55,7 @@ export default function DocumentsListPage() {
 
   const langName = (code: string) => options?.languages.find((l) => l.code === code)?.name || code.toUpperCase();
   const places = useMemo(() => [...new Set(rows.map((r) => r.place).filter((p) => p !== '—'))].sort(), [rows]);
-  const years = useMemo(() => [...new Set(rows.map((r) => r.year))].sort((a, b) => b - a), [rows]);
+  const years = useMemo(() => [...new Set(rows.map((r) => r.year))].filter((y) => y !== null).sort((a, b) => b - a), [rows]);
 
   const q = query.trim().toLowerCase();
   const filtered = rows.filter((r) => (!q || r.title.toLowerCase().includes(q))
@@ -139,7 +139,7 @@ export default function DocumentsListPage() {
                         </div>
                       </td>
                       <td className="px-3 py-3 text-neutral-600">{r.place}</td>
-                      <td className="px-3 py-3 tabular-nums text-neutral-600">{r.year}</td>
+                      <td className="px-3 py-3 tabular-nums text-neutral-600">{r.year ?? '—'}</td>
                       <td className="px-3 py-3 text-neutral-600">{r.languages.map(langName).join(', ')}</td>
                       <td className="whitespace-nowrap px-6 py-3 text-right">
                         <a href={r.fileUrl} target="_blank" rel="noopener noreferrer" title="Open the file"

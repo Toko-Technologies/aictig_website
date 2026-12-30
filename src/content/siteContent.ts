@@ -35,7 +35,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
     linkedin: 'https://linkedin.com/company/aictig',
     x: 'https://x.com/aictig',
     instagram: 'https://instagram.com/aictig',
-    whatsapp: 'https://wa.me/0000000000',
+    whatsapp: '',
   },
   contactEmails: ['africtig@gmail.com', 'info@AICTiG.org'],
 };

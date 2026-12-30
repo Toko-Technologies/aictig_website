@@ -5,16 +5,23 @@ export interface Policy {
   country: string;
   countryCode: string;
   region: string;
-  year: number;
+  /** null when AICTiG has not given the document a year. */
+  year: number | null;
   type: string;
   level: 'national' | 'regional' | 'continental' | 'international';
   organization?: string; // Display label: 'African Union', 'ECOWAS', 'SADC', etc.
   organizationKey?: string; // Lookup key: 'au', 'ecowas', 'sadc', etc.
   languages: string[];
+  /** No language was given; `languages` is only the default. */
+  languageUnknown?: boolean;
   summary: string;
   themes: string[];
   fileUrl: string;
   tags: string[];
+  /** Another document has the same title. */
+  sharedTitle?: boolean;
+  /** When the entry was last changed (ISO date and time). */
+  updatedAt?: string;
 }
 
 export interface Publication {
@@ -22,6 +29,9 @@ export interface Publication {
   title: string;
   slug: string;
   authors: string[];
+  /** Publication date (ISO), when known more exactly than the year. */
+  date?: string;
+  updatedAt?: string;
   year: number;
   type: string;
   abstract: string;
@@ -48,6 +58,7 @@ export interface NewsArticle {
   title: string;
   slug: string;
   date: string;
+  updatedAt?: string;
   excerpt: string;
   body: string;
   image: string;

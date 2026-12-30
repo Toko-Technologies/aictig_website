@@ -61,6 +61,11 @@ function createBackend(options = {}) {
     return { texts: content.allOverrides(), settings: settings.publicSettings() };
   }
 
+  /** Published team members, without the fields only the dashboard needs. */
+  function publicTeam() {
+    return team.list({ publishedOnly: true }).map(({ published, position, ...m }) => m);
+  }
+
   const router = express.Router();
 
   // ── Uploaded images ───────────────────────────────────────────────
@@ -79,9 +84,7 @@ function createBackend(options = {}) {
     next();
   });
   publicApi.get('/site', (req, res) => res.json(siteData()));
-  publicApi.get('/team', (req, res) => {
-    res.json(team.list({ publishedOnly: true }).map(({ published, position, ...m }) => m));
-  });
+  publicApi.get('/team', (req, res) => res.json(publicTeam()));
   // News, publications and documents added in the dashboard (published ones only).
   publicApi.get('/content/places', (req, res) => res.json(library.places));
   publicApi.get('/content/:kind(news|publications)', (req, res) => res.json(library.listPosts(req.params.kind, { publishedOnly: true })));
@@ -288,7 +291,12 @@ function createBackend(options = {}) {
     return res.status(500).json({ error: 'Something went wrong on the server. Please try again.' });
   });
 
-  return { router, db, config, siteData, translator, library };
+  return {
+    router, db, config, siteData, translator, library, publicTeam,
+    // For the sitemap (server/ssr.cjs).
+    lastTextEdit: content.lastEdit,
+    teamChanges: team.lastChanges,
+  };
 }
 
 /**
@@ -297,8 +305,13 @@ function createBackend(options = {}) {
  * edited text can never close the script tag.
  */
 function injectSiteData(html, data) {
-  const json = JSON.stringify(data).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
-  return html.replace('</head>', `<script>window.__AICTIG_SITE__=${json}</script></head>`);
+  // A function, so "$&" and the like in a text are not treated as a pattern.
+  return html.replace('</head>', () => `<script>window.__AICTIG_SITE__=${toInlineJson(data)}</script></head>`);
 }
 
-module.exports = { createBackend, injectSiteData };
+/** JSON that is safe inside a <script> tag. */
+function toInlineJson(data) {
+  return JSON.stringify(data).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
+}
+
+module.exports = { createBackend, injectSiteData, toInlineJson };
