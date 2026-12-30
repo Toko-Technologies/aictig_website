@@ -15,7 +15,7 @@ import { sanitizeRichHtml } from './sanitizeHtml';
 
 const LOCAL_PREFIX = 'local-';
 
-interface LocalPost {
+export interface LocalPost {
   id: number;
   slug: string;
   title: string;
@@ -27,9 +27,10 @@ interface LocalPost {
   authors: string[];
   fileUrl: string;
   date: string;
+  updatedAt?: number;
 }
 
-interface LocalDocument {
+export interface LocalDocument {
   id: number;
   title: string;
   summary: string;
@@ -39,6 +40,7 @@ interface LocalDocument {
   organization: string;
   languages: string[];
   themes: string[];
+  updatedAt?: number;
 }
 
 async function local<T>(path: string): Promise<T> {
@@ -59,7 +61,7 @@ const orEmpty = <T>(promise: Promise<T[]>) => promise.catch(() => [] as T[]);
 // an item from a list shows it immediately.
 
 const LIST_TTL = 5 * 60 * 1000;
-const SESSION_PREFIX = 'aictig_list_v1:';
+const SESSION_PREFIX = 'aictig_list_v2:';
 
 interface ListEntry {
   ts: number;
@@ -122,41 +124,54 @@ function peekList<T>(key: string): T[] | null {
   return stored && Date.now() - stored.ts < LIST_TTL ? stored.data : null;
 }
 
-// ── Mapping dashboard items to the shapes the pages already use ────
+/** Keep a list that came with the page (see ssr/pageData.ts), so it is not downloaded again. */
+export function seedDocuments(data: Policy[]): void {
+  if (data.length) lists.set('documents', { ts: Date.now(), promise: Promise.resolve(data), data });
+}
 
-function toNewsArticle(p: LocalPost): NewsArticle {
+// ── Mapping dashboard items to the shapes the pages already use ────
+//
+// `clean` is the HTML filter: the browser's own by default. The server, which
+// has no DOM, passes the one in server/library.cjs (the same allowlist).
+
+const isoTime = (ms?: number) => (ms ? new Date(ms).toISOString() : undefined);
+
+export function toNewsArticle(p: LocalPost, clean: (html: string) => string = sanitizeRichHtml): NewsArticle {
   return {
     id: `${LOCAL_PREFIX}${p.id}`,
     title: p.title,
     slug: p.slug,
     date: p.date,
+    updatedAt: isoTime(p.updatedAt),
     excerpt: p.excerpt,
     // Shown with dangerouslySetInnerHTML: cleaned here as well as on the server.
-    body: sanitizeRichHtml(p.content),
+    body: clean(p.content),
     image: p.image,
     author: 'AICTiG',
     tags: p.tags,
   };
 }
 
-function toPublication(p: LocalPost): Publication {
+export function toPublication(p: LocalPost, clean: (html: string) => string = sanitizeRichHtml): Publication {
   return {
     id: `${LOCAL_PREFIX}${p.id}`,
     title: p.title,
     slug: p.slug,
     authors: p.authors.length ? p.authors : ['AICTiG'],
+    date: p.date,
+    updatedAt: isoTime(p.updatedAt),
     year: Number(p.date.slice(0, 4)),
     type: p.type || 'Article',
     abstract: p.excerpt,
     // Shown with dangerouslySetInnerHTML: cleaned here as well as on the server.
-    content: sanitizeRichHtml(p.content),
+    content: clean(p.content),
     fileUrl: p.fileUrl,
     cover: p.image,
     tags: p.tags,
   };
 }
 
-function toPolicy(d: LocalDocument): Policy {
+export function toPolicy(d: LocalDocument): Policy {
   const country = places.countries.find((c) => c.name === d.country);
   const org = places.organizations.find((o) => o.key === d.organization);
   const level = (org ? org.level : 'national') as Policy['level'];
@@ -176,7 +191,42 @@ function toPolicy(d: LocalDocument): Policy {
     themes: d.themes,
     fileUrl: d.fileUrl,
     tags: d.themes.map((t) => t.toLowerCase().replace(/\s+/g, '-')),
+    updatedAt: isoTime(d.updatedAt),
   };
+}
+
+// ── Combining both sources (used by the browser and the server) ────
+
+export const mergeNews = (mine: NewsArticle[], theirs: NewsArticle[]) => (
+  [...mine, ...theirs].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+);
+
+/** One list, with documents that share a title marked so their pages can be told apart. */
+export function mergeDocuments(mine: Policy[], theirs: Policy[]): Policy[] {
+  const all = [...mine, ...theirs];
+  const key = (d: Policy) => d.title.trim().toLowerCase();
+  const seen = new Map<string, number>();
+  all.forEach((d) => seen.set(key(d), (seen.get(key(d)) || 0) + 1));
+  return all.map((d) => (seen.get(key(d))! > 1 ? { ...d, sharedTitle: true } : d));
+}
+
+export const relatedDocuments = (found: Policy, all: Policy[]) => all.filter(
+  (p) => p.id !== found.id
+    && (p.countryCode === found.countryCode || p.themes.some((theme) => found.themes.includes(theme))),
+).slice(0, 3);
+
+export const relatedNews = (found: NewsArticle, all: NewsArticle[]) => all.filter(
+  (a) => a.slug !== found.slug && a.tags.some((tag) => found.tags.includes(tag)),
+).slice(0, 3);
+
+export function latestUpdates(news: NewsArticle[], pubs: Publication[], docs: Policy[], count: number) {
+  // Documents without a year come last: their age is not known.
+  const yearStart = (year: number | null) => (year ? new Date(`${year}-01-01`).getTime() : 0);
+  return [
+    ...news.map((a) => ({ text: a.title, link: `/news/${a.slug}`, date: new Date(a.date).getTime() })),
+    ...pubs.map((p) => ({ text: p.title, link: `/publications/${p.slug}`, date: yearStart(p.year) })),
+    ...docs.map((d) => ({ text: d.title, link: `/repository/${d.id}`, date: yearStart(d.year) })),
+  ].sort((a, b) => b.date - a.date).slice(0, count).map(({ text, link }) => ({ text, link }));
 }
 
 // ── News ───────────────────────────────────────────────────────────
@@ -184,10 +234,10 @@ function toPolicy(d: LocalDocument): Policy {
 export function fetchNewsArticles(): Promise<NewsArticle[]> {
   return cachedList('news', async () => {
     const [mine, theirs] = await Promise.all([
-      orEmpty(local<LocalPost[]>('/news').then((list) => list.map(toNewsArticle))),
+      orEmpty(local<LocalPost[]>('/news').then((list) => list.map((p) => toNewsArticle(p)))),
       orEmpty(wordpress.fetchNewsArticles()),
     ]);
-    return [...mine, ...theirs].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+    return mergeNews(mine, theirs);
   });
 }
 
@@ -206,7 +256,7 @@ export async function fetchNewsArticleBySlug(slug: string): Promise<NewsArticle 
 export function fetchPublications(): Promise<Publication[]> {
   return cachedList('publications', async () => {
     const [mine, theirs] = await Promise.all([
-      orEmpty(local<LocalPost[]>('/publications').then((list) => list.map(toPublication))),
+      orEmpty(local<LocalPost[]>('/publications').then((list) => list.map((p) => toPublication(p)))),
       orEmpty(wordpress.fetchPublications()),
     ]);
     return [...mine, ...theirs];
@@ -231,7 +281,7 @@ export function fetchAllDocuments(): Promise<Policy[]> {
       orEmpty(local<LocalDocument[]>('/documents').then((list) => list.map(toPolicy))),
       orEmpty(wordpress.fetchAllDocuments()),
     ]);
-    return [...mine, ...theirs];
+    return mergeDocuments(mine, theirs);
   });
 }
 
@@ -250,7 +300,7 @@ export async function fetchDocumentById(id: string): Promise<Policy | null> {
 
 // ── Latest updates bar (same behaviour as before, both sources) ────
 
-const UPDATES_CACHE_KEY = 'aictig_updates_v2';
+const UPDATES_CACHE_KEY = 'aictig_updates_v3';
 const UPDATES_CACHE_TTL = 15 * 60 * 1000;
 
 export async function fetchLatestUpdates(count = 10): Promise<{ text: string; link: string }[]> {
@@ -263,13 +313,7 @@ export async function fetchLatestUpdates(count = 10): Promise<{ text: string; li
   } catch { /* ignore a broken cache */ }
 
   const [news, pubs, docs] = await Promise.all([fetchNewsArticles(), fetchPublications(), fetchAllDocuments()]);
-  const merged = [
-    ...news.map((a) => ({ text: a.title, link: `/news/${a.slug}`, date: new Date(a.date).getTime() })),
-    ...pubs.map((p) => ({ text: p.title, link: `/publications/${p.slug}`, date: new Date(`${p.year}-01-01`).getTime() })),
-    ...docs.map((d) => ({ text: d.title, link: `/repository/${d.id}`, date: new Date(`${d.year}-01-01`).getTime() })),
-  ];
-  merged.sort((a, b) => b.date - a.date);
-  const items = merged.slice(0, count).map(({ text, link }) => ({ text, link }));
+  const items = latestUpdates(news, pubs, docs, count);
   try {
     sessionStorage.setItem(UPDATES_CACHE_KEY, JSON.stringify({ ts: Date.now(), items }));
   } catch { /* storage full: not important */ }

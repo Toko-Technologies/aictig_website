@@ -1,23 +1,28 @@
 import { useState, useEffect, useCallback } from 'react';
+import { useLocation } from 'react-router-dom';
 import { CalendarIcon, MapPinIcon } from '@heroicons/react/24/outline';
 import Seo from '../components/Seo';
 import Lightbox from '../components/Lightbox';
 import { CardSkeleton } from '../components/Skeleton';
+import { getPageData } from '../ssr/pageData';
 import type { GalleryImage } from '../types';
 
 export default function Gallery() {
-  const [images, setImages] = useState<GalleryImage[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { pathname } = useLocation();
+  const [sent] = useState(() => getPageData(pathname).gallery);
+  const [images, setImages] = useState<GalleryImage[]>(sent ?? []);
+  const [loading, setLoading] = useState(!sent);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
 
   useEffect(() => {
+    if (sent) return;
     fetch('/data/gallery.json')
       .then((r) => r.json())
       .then((data) => setImages(data))
       .catch((err) => console.error('Failed to fetch gallery:', err))
       .finally(() => setLoading(false));
-  }, []);
+  }, [sent]);
 
   const openLightbox = (index: number) => {
     setCurrentImageIndex(index);
@@ -47,7 +52,12 @@ export default function Gallery() {
 
   return (
     <>
+      {/* noindex: the photos in public/data/gallery.json do not exist yet. Remove it (and add
+          /gallery to the sitemap in server/ssr.cjs) once AICTiG has supplied real ones. */}
       <Seo
+        noindex
+        path="/gallery"
+        crumbName="Gallery"
         title="Photo Gallery"
         description="Browse photos from AICTiG events, conferences, and activities"
       />
@@ -108,6 +118,7 @@ export default function Gallery() {
                             {new Date(image.date).toLocaleDateString('en-US', {
                               month: 'short',
                               year: 'numeric',
+                              timeZone: 'UTC',
                             })}
                           </span>
                         </div>

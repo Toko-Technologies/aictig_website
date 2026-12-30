@@ -6,17 +6,10 @@
     <link rel="manifest" href="/manifest.json" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#0A5BD3" />
+    <!--page-head: the server replaces this part with the page's own (server/ssr.cjs)-->
     <title>AICTiG - African Institute for Cybersecurity & Tele-Informatics Governance</title>
     <meta name="description" content="African Institute for Cybersecurity & Tele-Informatics Governance - Research, policies, and publications on cybersecurity governance across Africa." />
-    
-    <!-- Preconnect to external domains for faster font loading -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <!-- Non-blocking: the page paints with the system font, then swaps to Inter -->
-    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'" />
-    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" /></noscript>
-    
+
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://www.aictig.org/" />
@@ -33,11 +26,22 @@
     <meta name="twitter:description" content="Advancing cybersecurity governance across Africa through research and policy analysis." />
     <meta name="twitter:image" content="https://www.aictig.org/logo-aictig.png" />
 
+    <!--/page-head-->
+
+    <!-- Preconnect to external domains for faster font loading -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- Non-blocking: the page paints with the system font, then swaps to Inter -->
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'" />
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" /></noscript>
+
     <!-- JSON-LD: Organization -->
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
       "@type": "Organization",
+      "@id": "https://www.aictig.org/#organization",
       "name": "AICTiG",
       "alternateName": "African Institute for Cybersecurity & Tele-Informatics Governance",
       "url": "https://www.aictig.org",
@@ -54,20 +58,24 @@
     {
       "@context": "https://schema.org",
       "@type": "WebSite",
+      "@id": "https://www.aictig.org/#website",
       "name": "AICTiG - African Institute for Cybersecurity & Tele-Informatics Governance",
       "url": "https://www.aictig.org",
+      "publisher": { "@id": "https://www.aictig.org/#organization" },
       "inLanguage": ["en", "ar", "sw", "fr", "ru", "zh", "pt"]
     }
     </script>
   </head>
   <body>
     <div id="root"></div>
+    <!--no-script-->
     <noscript>
       <div style="padding:2rem;text-align:center;font-family:sans-serif">
         <h1>AICTiG</h1>
         <p>JavaScript is required to view this website. Please enable JavaScript in your browser settings.</p>
       </div>
     </noscript>
+    <!--/no-script-->
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

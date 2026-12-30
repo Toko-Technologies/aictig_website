@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { CalendarIcon, ClockIcon } from '@heroicons/react/24/outline';
 import dayjs from 'dayjs';
@@ -10,6 +10,9 @@ import Pagination from '../components/Pagination';
 import EmptyState from '../components/EmptyState';
 import { CardSkeleton } from '../components/Skeleton';
 import { fetchNewsArticles } from '../utils/content';
+import { getPageData } from '../ssr/pageData';
+import { pagePath, parsePage } from '../utils/seo';
+import NotFound from './NotFound';
 import type { NewsArticle } from '../types';
 
 dayjs.extend(relativeTime);
@@ -18,17 +21,21 @@ const ITEMS_PER_PAGE = 9;
 
 export default function News() {
   const { t } = useTranslation(['news', 'common']);
-  const [articles, setArticles] = useState<NewsArticle[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [currentPage, setCurrentPage] = useState(1);
+  const { pathname } = useLocation();
+  const [searchParams] = useSearchParams();
+  const currentPage = parsePage(searchParams.get('page'));
+  const [sent] = useState(() => getPageData(pathname).news);
+  const [articles, setArticles] = useState<NewsArticle[]>(sent ?? []);
+  const [loading, setLoading] = useState(!sent);
 
   // Fetch news from WordPress (published posts in "news" category, sorted by date)
   useEffect(() => {
+    if (sent) return;
     fetchNewsArticles()
       .then((data) => setArticles(data))
       .catch((err) => console.error('Failed to fetch news:', err))
       .finally(() => setLoading(false));
-  }, []);
+  }, [sent]);
 
   // Pagination
   const totalPages = Math.ceil(articles.length / ITEMS_PER_PAGE);
@@ -37,11 +44,17 @@ export default function News() {
     return articles.slice(start, start + ITEMS_PER_PAGE);
   }, [articles, currentPage]);
 
+  if (!loading && currentPage > Math.max(1, totalPages)) return <NotFound />;
+
+  const pageSuffix = currentPage > 1 ? ` (page ${currentPage})` : '';
+
   return (
     <>
       <Seo
-        title={t('news:meta.title')}
-        description={t('news:meta.description')}
+        title={t('news:meta.title') + pageSuffix}
+        description={t('news:meta.description') + pageSuffix}
+        path={pagePath('/news', currentPage)}
+        crumbName="News"
       />
       <main className="bg-neutral-50 min-h-screen py-16">
         <div className="container-custom">
@@ -92,7 +105,7 @@ export default function News() {
                         </time>
                         <span>•</span>
                         <ClockIcon className="w-4 h-4" />
-                        <span>{dayjs(paginatedArticles[0].date).fromNow()}</span>
+                        <span suppressHydrationWarning>{dayjs(paginatedArticles[0].date).fromNow()}</span>
                       </div>
                       <h2 className="text-2xl md:text-3xl font-bold text-neutral-900 mb-4">
                         {paginatedArticles[0].title}
@@ -177,7 +190,8 @@ export default function News() {
                   <Pagination
                     currentPage={currentPage}
                     totalPages={totalPages}
-                    onPageChange={setCurrentPage}
+                    onPageChange={() => {}}
+                    hrefFor={(page) => pagePath('/news', page)}
                   />
                 </div>
               )}

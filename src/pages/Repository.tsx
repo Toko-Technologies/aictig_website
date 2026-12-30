@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { MagnifyingGlassIcon, XMarkIcon, Squares2X2Icon, ListBulletIcon } from '@heroicons/react/24/outline';
 import Seo from '../components/Seo';
@@ -9,14 +10,21 @@ import EmptyState from '../components/EmptyState';
 import { CardSkeleton } from '../components/Skeleton';
 import { fetchAllDocuments } from '../utils/content';
 import { trackSearch, trackFilter } from '../utils/analytics';
+import { getPageData } from '../ssr/pageData';
+import { pagePath, parsePage } from '../utils/seo';
+import NotFound from './NotFound';
 import type { Policy } from '../types';
 
 const ITEMS_PER_PAGE = 9;
 
 export default function Repository() {
   const { t } = useTranslation(['repo', 'common']);
-  const [policies, setPolicies] = useState<Policy[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { pathname } = useLocation();
+  const [searchParams] = useSearchParams();
+  const urlPage = parsePage(searchParams.get('page'));
+  const [sent] = useState(() => getPageData(pathname).documents);
+  const [policies, setPolicies] = useState<Policy[]>(sent ?? []);
+  const [loading, setLoading] = useState(!sent);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeFilters, setActiveFilters] = useState<Record<string, string[]>>({
     level: [],
@@ -26,7 +34,7 @@ export default function Repository() {
     year: [],
     language: [],
   });
-  const [currentPage, setCurrentPage] = useState(1);
+  const [filteredPage, setFilteredPage] = useState(1);
   const [isMobileFiltersOpen, setIsMobileFiltersOpen] = useState(false);
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
 
@@ -34,14 +42,18 @@ export default function Repository() {
     () => Object.values(activeFilters).reduce((acc, values) => acc + values.length, 0),
     [activeFilters]
   );
+  // Unfiltered pages have their own address (?page=2); filtered ones only live in this view.
+  const isFiltered = !!searchQuery || activeFilterCount > 0;
+  const currentPage = isFiltered ? filteredPage : urlPage;
 
   // Fetch documents from WordPress GraphQL backend
   useEffect(() => {
+    if (sent) return;
     fetchAllDocuments()
       .then((docs) => setPolicies(docs))
       .catch((err) => console.error('Failed to fetch documents:', err))
       .finally(() => setLoading(false));
-  }, []);
+  }, [sent]);
 
   // Filter policies
   const filteredPolicies = useMemo(() => {
@@ -77,7 +89,7 @@ export default function Repository() {
     }
 
     if (activeFilters.year.length > 0) {
-      filtered = filtered.filter((policy) => activeFilters.year.includes(policy.year.toString()));
+      filtered = filtered.filter((policy) => activeFilters.year.includes(String(policy.year)));
     }
 
     if (activeFilters.language.length > 0) {
@@ -137,6 +149,7 @@ export default function Repository() {
 
     // Years
     const years = Array.from(new Set(policies.map((p) => p.year)))
+      .filter((year) => year !== null)
       .sort((a, b) => b - a)
       .map((year) => ({
         label: year.toString(),
@@ -208,7 +221,7 @@ export default function Repository() {
         [filterId]: isActive ? current.filter((v) => v !== value) : [...current, value],
       };
     });
-    setCurrentPage(1);
+    setFilteredPage(1);
   };
 
   const handleClearFilters = () => {
@@ -220,20 +233,29 @@ export default function Repository() {
       year: [],
       language: [],
     });
-    setCurrentPage(1);
+    setFilteredPage(1);
   };
 
   const handleSearch = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setCurrentPage(1);
+    setFilteredPage(1);
     if (searchQuery.trim()) {
       trackSearch(searchQuery, filteredPolicies.length);
     }
   };
 
+  if (!loading && !isFiltered && urlPage > Math.max(1, totalPages)) return <NotFound />;
+
+  const pageSuffix = urlPage > 1 ? ` (page ${urlPage})` : '';
+
   return (
     <>
-      <Seo title={t('repo:meta.title')} description={t('repo:meta.description')} />
+      <Seo
+        title={t('repo:meta.title') + pageSuffix}
+        description={t('repo:meta.description') + pageSuffix}
+        path={pagePath('/repository', urlPage)}
+        crumbName="Repository"
+      />
       <main className="bg-neutral-50 min-h-screen py-16">
         <div className="container-custom">
           <div className="mb-8">
@@ -248,7 +270,10 @@ export default function Repository() {
                 <input
                   type="search"
                   value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value);
+                    setFilteredPage(1);
+                  }}
                   placeholder={t('repo:search.placeholder')}
                   className="w-full pl-12 pr-4 py-3 border border-neutral-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                 />
@@ -349,7 +374,8 @@ export default function Repository() {
                       <Pagination
                         currentPage={currentPage}
                         totalPages={totalPages}
-                        onPageChange={setCurrentPage}
+                        onPageChange={setFilteredPage}
+                        hrefFor={isFiltered ? undefined : (page) => pagePath('/repository', page)}
                       />
                     </div>
                   )}

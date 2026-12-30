@@ -122,7 +122,7 @@ export default function Footer() {
         
         <div className="mt-8 pt-8 border-t border-neutral-800">
           <div className="flex flex-col md:flex-row justify-between items-center text-sm text-neutral-400">
-            <p>{t('footer.copyright', { year: currentYear })}</p>
+            <p suppressHydrationWarning>{t('footer.copyright', { year: currentYear })}</p>
             <div className="flex space-x-6 mt-4 md:mt-0">
               <Link to="/legal/privacy" className="hover:text-primary-500 transition-colors focus-ring rounded">
                 {t('footer.privacy')}

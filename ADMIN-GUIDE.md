@@ -3,7 +3,7 @@
 The dashboard lets you change the website yourself, without a developer.
 Changes go live as soon as you click **Save**.
 
-**Sign in:** go to **aictig.org/admin** and use the email and password you were given.
+**Sign in:** go to **www.aictig.org/admin** and use the email and password you were given.
 
 ---
 

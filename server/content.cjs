@@ -249,7 +249,14 @@ function createContent(db, config) {
     return db.prepare('SELECT COUNT(*) AS n FROM content_overrides').get().n;
   }
 
+  /** When an English text whose key starts with `prefix` was last changed (null = never). */
+  function lastEdit(prefix) {
+    return db.prepare("SELECT MAX(updated_at) AS at FROM content_overrides WHERE lang = 'en' AND substr(key, 1, ?) = ?")
+      .get(prefix.length, prefix).at;
+  }
+
   return {
+    lastEdit,
     schema,
     allOverrides,
     valuesFor,

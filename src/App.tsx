@@ -1,41 +1,55 @@
 import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
-import { useEffect, lazy, Suspense } from 'react';
+import { useEffect, useRef, useState, lazy, Suspense, type ComponentType } from 'react';
 import './i18n';
 import { UiProvider } from './context/UiContext';
 import Header from './components/Header';
 import Footer from './components/Footer';
 import Toast from './components/Toast';
 import Home from './pages/Home';
-import { pageLoaders, prefetchAllPages } from './pages/loaders';
-import { trackPageView, initAnalytics } from './utils/analytics';
+import NotFound from './pages/NotFound';
+import { pageLoaders, prefetchAllPages, readyPage, type PageName } from './pages/loaders';
+import { setPageData } from './ssr/pageData';
+import { trackPageView } from './utils/analytics';
 import ErrorBoundary from './components/ErrorBoundary';
 
 // Pages are loaded on demand; see pages/loaders.ts for the prefetching.
-const Repository = lazy(pageLoaders.repository);
-const PolicyDetail = lazy(pageLoaders.policyDetail);
-const Publications = lazy(pageLoaders.publications);
-const PublicationDetail = lazy(pageLoaders.publicationDetail);
-const Gallery = lazy(pageLoaders.gallery);
-const News = lazy(pageLoaders.news);
-const NewsDetail = lazy(pageLoaders.newsDetail);
-const About = lazy(pageLoaders.about);
-const Expert = lazy(pageLoaders.expert);
-const FocusAreas = lazy(pageLoaders.focusAreas);
-const Consultancy = lazy(pageLoaders.consultancy);
-const Contact = lazy(pageLoaders.contact);
-const Legal = lazy(pageLoaders.legal);
+function onDemand(name: PageName) {
+  const Lazy = lazy(pageLoaders[name]);
+  return function Page() {
+    // Decided once per visit to the page: switching later would start it over.
+    const [Component] = useState<ComponentType>(() => readyPage(name) ?? Lazy);
+    return <Component />;
+  };
+}
+const Repository = onDemand('repository');
+const PolicyDetail = onDemand('policyDetail');
+const Publications = onDemand('publications');
+const PublicationDetail = onDemand('publicationDetail');
+const Gallery = onDemand('gallery');
+const News = onDemand('news');
+const NewsDetail = onDemand('newsDetail');
+const About = onDemand('about');
+const Expert = onDemand('expert');
+const FocusAreas = onDemand('focusAreas');
+const Consultancy = onDemand('consultancy');
+const Contact = onDemand('contact');
+const Legal = onDemand('legal');
 const AdminApp = lazy(() => import('./admin/AdminApp'));
-
-// Initialize Matomo analytics (once, on app boot)
-initAnalytics();
 
 const isAdminPath = (pathname: string) => pathname === '/admin' || pathname.startsWith('/admin/');
 
 function ScrollToTop() {
   const { pathname } = useLocation();
+  const shown = useRef(pathname);
 
   useEffect(() => {
-    window.scrollTo(0, 0);
+    // Not on the first page: the visitor may already be reading (and scrolling)
+    // the HTML the server sent.
+    if (shown.current !== pathname) {
+      shown.current = pathname;
+      window.scrollTo(0, 0);
+      setPageData({}); // the content sent with the first page is used up
+    }
     // The private dashboard is not counted in the website statistics.
     if (!isAdminPath(pathname)) trackPageView(pathname, pathname);
   }, [pathname]);
@@ -114,17 +128,13 @@ function AppRoutes() {
   );
 }
 
-function NotFound() {
+/** Everything inside the router; the server wraps this in a StaticRouter instead. */
+export function AppShell() {
   return (
-    <main className="container-custom py-16">
-      <div className="text-center">
-        <h1 className="text-6xl font-bold text-neutral-900 mb-4">404</h1>
-        <p className="text-xl text-neutral-600 mb-8">Page not found</p>
-        <a href="/" className="btn-primary">
-          Go Home
-        </a>
-      </div>
-    </main>
+    <UiProvider>
+      <ScrollToTop />
+      <AppRoutes />
+    </UiProvider>
   );
 }
 
@@ -135,10 +145,7 @@ export default function App() {
     // current page stays on screen until the next one is ready, instead of
     // flashing a spinner.
     <BrowserRouter>
-      <UiProvider>
-        <ScrollToTop />
-        <AppRoutes />
-      </UiProvider>
+      <AppShell />
     </BrowserRouter>
   );
 }

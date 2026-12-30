@@ -9,27 +9,31 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { getSocialLinks } from '../utils/socialLinks';
 import { prefetchPage } from '../pages/loaders';
 import { fetchLatestUpdates, fetchAllDocuments, fetchPublications, fetchNewsArticles } from '../utils/content';
+import { getPageData } from '../ssr/pageData';
 import type { Policy, Publication, NewsArticle } from '../types';
 
 export default function Header() {
   const { t } = useTranslation('common');
+  const { pathname } = useLocation();
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchResults, setSearchResults] = useState<{ category: string; title: string; link: string; type: string }[]>([]);
   const [searchLoading, setSearchLoading] = useState(false);
   const [currentUpdateIndex, setCurrentUpdateIndex] = useState(0);
-  const [updates, setUpdates] = useState<{ text: string; link: string }[]>([]);
+  const [updates, setUpdates] = useState<{ text: string; link: string }[]>(() => getPageData(pathname).updates ?? []);
   const navigate = useNavigate();
   const socialLinks = getSocialLinks('h-5 w-5');
   const tickerRef = useRef<number | null>(null);
   const searchDataRef = useRef<{ documents: Policy[]; publications: Publication[]; news: NewsArticle[] } | null>(null);
 
   // Fetch latest updates (cached, from news + publications + repository)
+  const hasUpdates = updates.length > 0;
   useEffect(() => {
+    if (hasUpdates) return;
     fetchLatestUpdates(10).then((items) => {
       if (items.length > 0) setUpdates(items);
     });
-  }, []);
+  }, [hasUpdates]);
 
   // Continuous ticker rotation
   const tick = useCallback(() => {
@@ -149,7 +153,6 @@ export default function Header() {
 
   // A section stays highlighted on its sub-pages too (a policy is part of
   // Repository, an expert's profile is part of About).
-  const { pathname } = useLocation();
   const isActive = (href: string) => {
     if (href === '/') return pathname === '/';
     if (href === '/about' && pathname.startsWith('/experts/')) return true;

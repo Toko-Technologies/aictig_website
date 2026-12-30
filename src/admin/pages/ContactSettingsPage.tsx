@@ -121,7 +121,7 @@ export default function ContactSettingsPage() {
           {form.socialLinks.whatsapp === PLACEHOLDER_WHATSAPP && (
             <div className="mt-5">
               <Alert tone="warning" title="The WhatsApp link is a placeholder">
-                It points to the number 0000000000, so the WhatsApp icon on the website leads nowhere. Enter your real
+                It points to the number 0000000000, so the WhatsApp icon is hidden on the website. Enter your real
                 number, or empty the box to hide the icon.
               </Alert>
             </div>

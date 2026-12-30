@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { MagnifyingGlassIcon } from '@heroicons/react/24/outline';
 import Seo from '../components/Seo';
@@ -7,26 +8,37 @@ import Pagination from '../components/Pagination';
 import EmptyState from '../components/EmptyState';
 import { CardSkeleton } from '../components/Skeleton';
 import { fetchPublications } from '../utils/content';
+import { getPageData } from '../ssr/pageData';
+import { pagePath, parsePage } from '../utils/seo';
+import NotFound from './NotFound';
 import type { Publication } from '../types';
 
 const ITEMS_PER_PAGE = 12;
 
 export default function Publications() {
   const { t } = useTranslation(['pubs', 'common']);
-  const [publications, setPublications] = useState<Publication[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { pathname } = useLocation();
+  const [searchParams] = useSearchParams();
+  const urlPage = parsePage(searchParams.get('page'));
+  const [sent] = useState(() => getPageData(pathname).publications);
+  const [publications, setPublications] = useState<Publication[]>(sent ?? []);
+  const [loading, setLoading] = useState(!sent);
   const [searchQuery, setSearchQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState<string>('all');
   const [yearFilter, setYearFilter] = useState<string>('all');
-  const [currentPage, setCurrentPage] = useState(1);
+  // Unfiltered pages have their own address (?page=2); filtered ones only live in this view.
+  const [filteredPage, setFilteredPage] = useState(1);
+  const isFiltered = !!searchQuery || typeFilter !== 'all' || yearFilter !== 'all';
+  const currentPage = isFiltered ? filteredPage : urlPage;
 
   // Fetch publications from WordPress
   useEffect(() => {
+    if (sent) return;
     fetchPublications()
       .then((data) => setPublications(data))
       .catch((err) => console.error('Failed to fetch publications:', err))
       .finally(() => setLoading(false));
-  }, []);
+  }, [sent]);
 
   // Get unique types and years
   const types = useMemo(() => {
@@ -78,14 +90,20 @@ export default function Publications() {
   // Any change to the filters starts again from page 1.
   const filterBy = (set: (value: string) => void, value: string) => {
     set(value);
-    setCurrentPage(1);
+    setFilteredPage(1);
   };
+
+  if (!loading && !isFiltered && urlPage > Math.max(1, totalPages)) return <NotFound />;
+
+  const pageSuffix = urlPage > 1 ? ` (page ${urlPage})` : '';
 
   return (
     <>
       <Seo
-        title={t('pubs:meta.title')}
-        description={t('pubs:meta.description')}
+        title={t('pubs:meta.title') + pageSuffix}
+        description={t('pubs:meta.description') + pageSuffix}
+        path={pagePath('/publications', urlPage)}
+        crumbName="Publications"
       />
       <main className="bg-neutral-50 min-h-screen py-16">
         <div className="container-custom">
@@ -185,7 +203,7 @@ export default function Publications() {
                 setSearchQuery('');
                 setTypeFilter('all');
                 setYearFilter('all');
-                setCurrentPage(1);
+                setFilteredPage(1);
               }}
             />
           ) : (
@@ -203,7 +221,8 @@ export default function Publications() {
                   <Pagination
                     currentPage={currentPage}
                     totalPages={totalPages}
-                    onPageChange={setCurrentPage}
+                    onPageChange={setFilteredPage}
+                    hrefFor={isFiltered ? undefined : (page) => pagePath('/publications', page)}
                   />
                 </div>
               )}

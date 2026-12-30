@@ -1,12 +1,14 @@
-import { useParams } from 'react-router-dom';
+import { useLocation, useParams } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import Seo from '../components/Seo';
 import Markdown from '../components/Markdown';
+import { getPageData } from '../ssr/pageData';
 
 export default function Legal() {
   const { page } = useParams<{ page: string }>();
-  const [loadedContent, setContent] = useState('');
-  const [stillLoading, setLoading] = useState(true);
+  const { pathname } = useLocation();
+  const [loadedContent, setContent] = useState(() => getPageData(pathname).legal ?? '');
+  const [stillLoading, setLoading] = useState(!loadedContent);
 
   const validPages = ['privacy', 'terms'];
   const isValidPage = page && validPages.includes(page);
@@ -14,7 +16,7 @@ export default function Legal() {
   const loading = isValidPage ? stillLoading : false;
 
   useEffect(() => {
-    if (!isValidPage) return;
+    if (!isValidPage || getPageData(pathname).legal) return;
 
     const loadContent = async () => {
       try {
@@ -30,13 +32,22 @@ export default function Legal() {
     };
     
     loadContent();
-  }, [page, isValidPage]);
+  }, [page, isValidPage, pathname]);
   
   const title = page === 'privacy' ? 'Privacy Policy' : 'Terms of Service';
   
   return (
     <>
-      <Seo title={title} description={`${title} for the African Institute for Cybersecurity & Tele-Informatics Governance (AICTiG).`} />
+      {isValidPage ? (
+        <Seo
+          title={title}
+          description={`${title} for the African Institute for Cybersecurity & Tele-Informatics Governance (AICTiG).`}
+          path={`/legal/${page}`}
+          crumbName={title}
+        />
+      ) : (
+        <Seo title="Page not found" description="This page does not exist." notFound />
+      )}
       <main className="container-custom py-16">
         <div className="max-w-4xl mx-auto">
           {loading ? (

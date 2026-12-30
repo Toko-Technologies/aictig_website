@@ -15,7 +15,7 @@ const DEFAULTS = {
     linkedin: 'https://linkedin.com/company/aictig',
     x: 'https://x.com/aictig',
     instagram: 'https://instagram.com/aictig',
-    whatsapp: 'https://wa.me/0000000000',
+    whatsapp: '',
   },
   contactEmails: ['africtig@gmail.com', 'info@AICTiG.org'],
   // Automatic translation (dashboard → Translation). Not sent to the public site.

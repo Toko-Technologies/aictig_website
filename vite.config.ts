@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite';
+import { build, defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
 import { execFileSync } from 'child_process';
@@ -24,9 +24,39 @@ function readRelease() {
   }
 }
 
+/**
+ * After the browser build, also build src/entry-server.tsx into
+ * <outDir>/server, which server.cjs uses to send complete pages. Done here
+ * rather than as a second command in package.json because the deploy script
+ * adds "--outDir dist.new" to `npm run build`: both parts must land in the
+ * same folder and go live together.
+ */
+function serverBuild(): Plugin {
+  let outDir = '';
+  return {
+    name: 'aictig-server-build',
+    apply: (_, env) => env.command === 'build' && !env.isSsrBuild,
+    configResolved(config) {
+      outDir = path.resolve(config.root, config.build.outDir);
+    },
+    async closeBundle() {
+      if (this.meta.watchMode) return;
+      await build({
+        logLevel: 'warn',
+        build: {
+          ssr: 'src/entry-server.tsx',
+          outDir: path.join(outDir, 'server'),
+          emptyOutDir: true,
+          copyPublicDir: false,
+        },
+      });
+    },
+  };
+}
+
 // https://vitejs.dev/config/
-export default defineConfig({
-  plugins: [react()],
+export default defineConfig(({ isSsrBuild }) => ({
+  plugins: [react(), serverBuild()],
   define: {
     __APP_RELEASE__: JSON.stringify(readRelease()),
   },
@@ -54,9 +84,11 @@ export default defineConfig({
       },
     },
   },
+  // The server build is one self-contained file.
+  ssr: { noExternal: true },
   build: {
     rollupOptions: {
-      output: {
+      output: isSsrBuild ? { inlineDynamicImports: true } : {
         // One file per language (all its namespaces together), loaded on demand
         // by src/i18n/index.ts. English stays in the main bundle.
         manualChunks(id) {
@@ -75,4 +107,4 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: './src/__tests__/setup.ts',
   },
-});
+}));

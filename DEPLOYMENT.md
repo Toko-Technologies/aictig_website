@@ -330,8 +330,9 @@ without a push.
    - checks the site returns 200, **serves the new bundle**, and that the
      process runs as `aictig-run` with no root uid/gid/groups (from `/proc`),
    - posts the result to the Telegram alerts group.
-3. The Action confirms `https://aictig.org/` and `https://www.aictig.org/`
-   return 200 from the public internet.
+3. The Action confirms from the public internet that `https://www.aictig.org/`
+   returns 200 and that `https://aictig.org/about` redirects (301) to the same
+   page on `www`.
 
 ### Pieces
 
@@ -452,8 +453,8 @@ pm2 restart aictig-website
 
 ### 10.3 News, publications and repository documents
 
-- **Existing content stays in WordPress** and is read exactly as before
-  (`src/utils/graphql.ts`, unchanged). The dashboard never writes to WordPress.
+- **Existing content stays in WordPress** and is read through
+  `src/utils/graphql.ts`, by the browser and by the server (section 11). The dashboard never writes to WordPress.
 - **New content is added in the dashboard** and stored in SQLite (tables
   `posts` and `documents`, `server/library.cjs`); uploaded files are kept in
   `/var/lib/aictig-website/uploads` (documents in `uploads/documents`).
@@ -510,6 +511,57 @@ Restore: stop the site (`pm2 stop aictig-website`), copy the backup over
 - Database changes: append a migration to `MIGRATIONS` in `server/db.cjs`.
 - Tests: `src/__tests__/backend.test.ts` covers sign-in, lockout, CSRF,
   validation, uploads and every API route.
+
+---
+
+## 11. Complete pages from the server (search engines)
+
+Every public page is sent as complete HTML: text, title, description, canonical
+address, Open Graph tags and structured data. The browser then takes over the
+same page. The design and the components are the same ones as before.
+
+| What | Where |
+|---|---|
+| Looks up content, renders, builds the sitemap | `server/ssr.cjs` |
+| Which content each page needs | `src/entry-server.tsx` (`resolvePage`) |
+| Titles, canonicals, structured data (server and browser) | `src/utils/seo.ts`, `src/components/Seo.tsx` |
+| Built server code | `dist/server/entry-server.js`, made by `npm run build` |
+| `aictig.org` → `www.aictig.org` | `server/canonical-host.cjs` |
+| Check a running site | `node scripts/check-seo.cjs [address]` |
+
+- **Content updates:** dashboard changes show at once. WordPress changes show
+  within about 5 minutes; a new document's own page works within 30 seconds.
+- **WordPress down:** the last good lists are used, also after a restart
+  (`/var/lib/aictig-website/cache/wordpress-lists.json`, safe to delete). With
+  no copy at all, affected pages answer 503 ("try later"), never a false 404.
+- **Rendering fails:** the page is sent the old way, drawn by the browser, and
+  the error is in the PM2 log as `[ssr]`.
+- **Languages:** the HTML is English. Visitors using another language get it as
+  before. There are no hreflang tags until each language has its own address.
+- **Gallery** is `noindex` and not in the sitemap because its photos do not
+  exist yet. When they do: remove `noindex` in `src/pages/Gallery.tsx` and add
+  `/gallery` in `sitemap()` in `server/ssr.cjs`.
+- **New public page:** add its route in `src/App.tsx` and `src/pages/loaders.ts`,
+  give it a `<Seo>` with a `path`, and add it to `sitemap()`.
+
+### The redirect at Cloudflare instead (optional)
+
+The app already redirects, so this is only worth doing to save a round trip. In
+the Cloudflare dashboard for `aictig.org`: **Rules → Redirect Rules → Create
+rule**.
+
+1. Name: `aictig.org to www`. Choose **Custom filter expression** and paste:
+
+   ```
+   (http.host eq "aictig.org" and http.request.method in {"GET" "HEAD"} and not starts_with(http.request.uri.path, "/.well-known/") and not starts_with(http.request.uri.path, "/api/"))
+   ```
+
+   `/.well-known/` must stay out of it: Let's Encrypt renews the certificate there.
+2. Type **Dynamic**, expression
+   `concat("https://www.aictig.org", http.request.uri.path)`, status **301**,
+   **Preserve query string** on.
+3. Deploy, then check: `curl -sI "https://aictig.org/repository?page=2"` must show
+   `location: https://www.aictig.org/repository?page=2`.
 
 ---
 
