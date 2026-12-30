@@ -47,7 +47,10 @@ function fillTemplate(template, { html, head }, pageData) {
   const parts = [
     [/<!--page-head[\s\S]*?<!--\/page-head-->/, headHtml(head)],
     [/<\/head>/, `${LANGUAGE_GUARD}<script>window.__AICTIG_PAGE__=${toInlineJson(pageData)}</script></head>`],
-    [/<div id="root"><\/div>/, `<div id="root">${html}</div>`],
+    // email_off: Cloudflare would replace the email addresses with
+    // "[email protected]", for search engines too, and React would then find
+    // different text from what it expects and draw the page again.
+    [/<div id="root"><\/div>/, `<!--email_off--><div id="root">${html}</div><!--/email_off-->`],
     // "JavaScript is required" is no longer true.
     [/<!--no-script-->[\s\S]*?<!--\/no-script-->/, ''],
   ];

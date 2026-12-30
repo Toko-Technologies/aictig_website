@@ -36,6 +36,7 @@ async function checkPage(page, seen) {
   const canonical = first(html, /<link rel="canonical" href="([^"]*)"/);
   if (canonical !== SITE + page) fail(page, `canonical is ${canonical}`);
   if (first(html, /<meta property="og:url" content="([^"]*)"/) !== canonical) fail(page, 'og:url differs from canonical');
+  if (/__cf_email__|\/email-protection/.test(html)) fail(page, 'Cloudflare hides its email addresses');
   if (/hreflang=/.test(html)) fail(page, 'has hreflang');
   if (/wa\.me\/0+"/.test(html)) fail(page, 'has the placeholder WhatsApp link');
   const types = [];
