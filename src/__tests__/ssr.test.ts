@@ -98,6 +98,12 @@ describe('server-rendered pages', () => {
     expect(graph(html!).some((n) => n['@type'] === 'BreadcrumbList')).toBe(true);
   });
 
+  it('keeps Cloudflare from rewriting the email addresses', async () => {
+    const { html } = await ssr.page('/legal/privacy');
+    const page = /<!--email_off--><div id="root">([\s\S]*)<\/div><!--\/email_off-->/.exec(html!)![1];
+    expect(page).toMatch(/[\w.]+@[\w.]+/);
+  });
+
   it('describes experts as Person, including closed profile sections', async () => {
     const { html } = await ssr.page('/experts/uchenna-jerome-orji');
     expect(graph(html!).find((n) => n['@type'] === 'Person')).toMatchObject({ name: 'Dr Uchenna Jerome Orji' });
